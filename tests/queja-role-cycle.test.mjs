@@ -16,7 +16,7 @@ test('Calidad muestra solo sus tareas y espera al responsable sin inventar una r
   for (const [estado, expected] of Object.entries(cases)) {
     const cycle = getCaseRoleCycle({ estado }, 'quality')
     assert.equal(cycle.label, 'Gestión de Calidad')
-    assert.equal(Array.from(cycle.steps, step => step.label).join('|'), 'Evaluación|Revisión de Calidad|Cierre')
+    assert.equal(Array.from(cycle.steps, step => step.label).join('|'), 'Análisis|Revisión de Calidad|Cierre')
     assert.equal(flags(cycle), expected, estado)
   }
   assert.equal(getCaseRoleCycle({ estado: 'En Investigación' }, 'quality').detail, 'Investigación a cargo del responsable.')
@@ -41,7 +41,7 @@ test('el responsable ve asignación, investigación y propuesta sin tareas de ap
 
 test('No Procede omite revisión de Calidad e investigación que nunca ocurrió', () => {
   const quality = getCaseRoleCycle({ estado: 'No Procede' }, 'quality')
-  assert.equal(Array.from(quality.steps, step => step.label).join('|'), 'Evaluación|Cierre')
+  assert.equal(Array.from(quality.steps, step => step.label).join('|'), 'Análisis|Cierre')
   assert.equal(flags(quality), '0:1,0:1')
   const researcher = getCaseRoleCycle({ estado: 'No Procede' }, 'investigator')
   assert.equal(researcher.steps.length, 1)

@@ -4,7 +4,7 @@ import { loadModule } from './load-module.mjs'
 import { readFileSync } from 'node:fs'
 
 // Los eventos y estados son del componente real; red, sesión y editor pesado son dobles locales.
-function fixture({ rol = 'colaborador', actividad = [], workflowError = true, initialDraft = null, saveWait, autoExpand = true,
+function fixture({ rol = 'colaborador', actividad = [], workflowError = true, initialDraft = null, saveWait, autoExpand = true, startAtResolution = autoExpand,
   asignacion: assignment = null, devoluciones: returns = [], adjuntos: attachments = [
     { id: 'client-file', usuario_id: null, nombre: 'Solicitud.pdf' }, { id: 'file', usuario_id: 'owner', nombre: 'Informe.pdf' },
   ] } = {}) {
@@ -84,6 +84,8 @@ function fixture({ rol = 'colaborador', actividad = [], workflowError = true, in
       queja = id ? { id, folio: '2026-001', cliente_nombre: 'Persona sintética', fecha: '2026-10-15', categoria: 'Queja', estado: 'En Investigación', responsable_id: 'owner', revision: 7, ...extra } : null
       render()
       if (nuevaVisita && autoExpand && button('Ampliar expediente')) { button('Ampliar expediente').props.onClick(); render() }
+      // Las pruebas de edición entran al editor mediante la navegación real.
+      if (nuevaVisita && startAtResolution && queja.estado === 'En Investigación') this.stage('resolucion')
     },
     stage(id) { nodes().find(node => node.props['data-case-stage'] === id).props.onClick(); render() },
     activeStage: () => nodes().find(node => node.props['data-case-stage'] && node.props['aria-pressed'])?.props['data-case-stage'],
@@ -273,14 +275,32 @@ test('el breadcrumb abre Análisis de solo lectura y conserva el borrador al reg
 test('el panel lateral conserva la etapa y amplía el editor desde Resolución', () => {
   const panel = fixture({ autoExpand: false })
   panel.select('A')
-  panel.openAnalysis()
   assert.equal(panel.modal().props.expanded, false)
   assert.equal(panel.activeStage(), 'analisis')
+  assert.ok(panel.nodes().some(node => node.props['data-mis-quejas-analysis']))
+  assert.equal(panel.editor(), undefined)
   panel.button('Ir a Resolución').props.onClick(); panel.render()
   assert.equal(panel.activeStage(), 'resolucion')
   panel.button('Abrir editor para redactar').props.onClick(); panel.render()
   assert.equal(panel.modal().props.expanded, true)
   assert.equal(panel.editor().props.value, '')
+})
+
+test('ampliar conserva Análisis y volver de Revisión GC inicia una nueva visita en Análisis', () => {
+  const panel = fixture({ startAtResolution: false })
+  panel.select('A')
+  assert.equal(panel.modal().props.expanded, true)
+  assert.equal(panel.activeStage(), 'analisis')
+  panel.button('Ir a Resolución').props.onClick(); panel.render()
+  assert.equal(panel.activeStage(), 'resolucion')
+  panel.select('A', { revision: 8 })
+  assert.equal(panel.activeStage(), 'resolucion')
+  panel.select('A', { estado: 'Pendiente de Revisión GC', revision: 9 })
+  assert.equal(panel.activeStage(), 'revision')
+  panel.select('A', { revision: 10 })
+  assert.equal(panel.activeStage(), 'analisis')
+  assert.equal(panel.editor(), undefined)
+  assert.equal(panel.calls.length, 0)
 })
 
 test('la devolución activa muestra el aviso y cambia el botón a Reenviar a Revisión GC', () => {

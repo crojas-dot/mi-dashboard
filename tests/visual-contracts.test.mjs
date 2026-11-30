@@ -686,7 +686,7 @@ test('el expediente ampliado con solicitud en lateral deja el avance en la líne
   assert.match(html, /data-case-layout[^>]*@min-\[1100px\]:pl-3/)
   assert.match(html, /data-case-request[^]*<dl class="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm">/)
   assert.match(html, /\[overflow-wrap:anywhere\]/)
-  assert.match(html, /whitespace-nowrap text-qms-muted">Evaluación<\/span>/)
+  assert.match(html, /whitespace-nowrap text-qms-muted">Análisis<\/span>/)
   assert.match(html, /whitespace-nowrap font-semibold text-qms-primary">Revisión de Calidad<\/span>/)
   assert.doesNotMatch(html, /sr-only @min-\[1100px\]:not-sr-only/)
   assert.match(html, /<ol[^>]*class="flex min-w-max items-center gap-0"/)

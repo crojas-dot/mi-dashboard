@@ -91,7 +91,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
   const devolucionesPersistidas = devolucionesQuery.data ?? []
   const devolucion = obtenerDevolucionPendiente(estado, actividad)
   const ciclo = cicloMisQuejas(estado, !!devolucion)
-  const etapa = vistaEtapa && ciclo.etapas.some(paso => paso.id === vistaEtapa && paso.disponible) ? vistaEtapa : ciclo.actual
+  const etapa = vistaEtapa && ciclo.etapas.some(paso => paso.id === vistaEtapa && paso.disponible) ? vistaEtapa : ciclo.inicial
   const editable = investigando && etapa === 'resolucion'
   const notas = useQuejaNotas({ id: quejaId, usuario: user?.id, scope, puedeAgregar: editable, puedeEditar: editable })
   const { data: borradorRemoto, isFetching: cargandoBorrador, error: errorBorrador, refetch: recargarBorrador } = useQuejaResolucionDraft(quejaId, investigando)
@@ -295,7 +295,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
   const cambiarEtapa = (destino: EtapaMisQuejas) => {
     if (destino === etapa || !ciclo.etapas.some(paso => paso.id === destino && paso.disponible)) return
     setResolutionOverlay(null)
-    setVistaEtapa(destino === ciclo.actual ? null : destino)
+    setVistaEtapa(destino === ciclo.inicial ? null : destino)
   }
   const abrirNotas = () => {
     capturarPuntoResolucion()
@@ -322,7 +322,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
     setResolutionOverlay(null)
     setIsExpanded(true)
     setEditandoResolucion(true)
-    setVistaEtapa(null)
+    setVistaEtapa('resolucion')
     // Primero presentar showModal y el editor existente; después restaurar foco.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       // Abrir el editor no debe desplazar el scroll exterior y ocultar su margen superior.
@@ -366,7 +366,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
   </div>
   const cardAdjuntos = <QuejaAdjuntosCard adjuntos={archivos.propios} loading={archivosCargando}
     error={archivosError} onOpen={abrirAdjuntos} />
-  const avisoDevolucion = editable && devolucion && <QuejaInvestigacionResumen devolucion={devoluciones[0] ?? devolucion}
+  const avisoDevolucion = investigando && devolucion && etapa !== 'revision' && <QuejaInvestigacionResumen devolucion={devoluciones[0] ?? devolucion}
     devoluciones={devoluciones} folio={queja.folio} archivos={archivos.antecedentes} onPreview={setPreviewAdjunto}
     onEditor={prepararResolucion} open={verMotivoDevolucion} onOpenChange={setVerMotivoDevolucion} />
 

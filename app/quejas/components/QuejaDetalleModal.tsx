@@ -751,7 +751,7 @@ export default function QuejaDetalleModal({ queja, onClose, onUpdated, onPreviou
           actionDetail={readOnlyStage ? 'Los cambios de etapa no se realizan desde esta vista de lectura.' : estadoActual === 'En Investigación' ? investigationActionDetail : undefined}>
           {!readOnlyStage && estadoActual === 'Recibido' && <div data-case-evaluation-fields className="flex min-w-0 flex-col gap-2.5">
             <div className="min-w-0 [&>div]:ml-0 [&>div]:w-full [&>div]:max-w-none [&>div>button]:min-h-10 [&>div>button]:rounded-lg [&>div>button]:border [&>div>button]:border-qms-border [&>div>button]:bg-white [&>div>button]:px-3">{areaControl}</div>
-            <p className="mt-1 text-sm font-semibold text-qms-dark">Resultado de la evaluación</p>
+            <p className="mt-1 text-sm font-semibold text-qms-dark">Resultado del análisis</p>
             {workflowActions}
           </div>}
           {estadoActual !== 'Recibido' && workflowActions}

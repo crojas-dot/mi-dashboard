@@ -7,7 +7,7 @@ const fmt = new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 })
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'short', timeZone: 'UTC' })
 const colors = ['#024796', '#719AC9', '#D3A028', '#198754', '#91A49B', '#A5ABB3', '#D7DCE2']
 const primary = '#024796', success = '#198754', warning = '#D3A028', track = '#E9EDF1'
-const shortStates = ['Recibido', 'Investigación', 'Revisión GC', 'Resuelto', 'Finalizado', 'No procede', 'Otros']
+const shortStates = ['Recibido', 'Investigación', 'Revisión GC', 'Resuelto', 'Finalizado', 'No admisibles', 'Otros']
 const percent = (m: CountMetric) => m.total > 0 ? m.good / m.total * 100 : null
 const pct = (value: number | null) => value === null ? '—' : fmt.format(value) + ' %'
 
@@ -42,7 +42,7 @@ function RatioKpi({ title, metric, target, suffix, breakdown, excluded = 0 }: { 
   return <Card title={title} height={KPI_HEIGHT}>
     <div data-dashboard-kpi-row className={KPI_ROW}>
       <div className="min-w-0">
-        <p className="text-sm font-semibold leading-snug text-qms-dark">{metric.total ? breakdown ? <>{fmt.format(metric.good)} procedentes · {fmt.format(metric.total - metric.good)} no proceden</> : fmt.format(metric.good) + ' de ' + fmt.format(metric.total) + ' ' + suffix : 'Sin datos evaluables'}</p>
+        <p className="text-sm font-semibold leading-snug text-qms-dark">{metric.total ? breakdown ? <>{fmt.format(metric.good)} admisibles · {fmt.format(metric.total - metric.good)} no admisibles</> : fmt.format(metric.good) + ' de ' + fmt.format(metric.total) + ' ' + suffix : 'Sin datos evaluables'}</p>
         {target && <p className="mt-1.5 text-sm text-qms-muted">Meta 90 %</p>}
         {excluded > 0 && <p className="mt-1 text-xs leading-snug text-qms-muted">{fmt.format(excluded)} sin plazo verificable</p>}
       </div>
@@ -129,10 +129,10 @@ function Distribution({ data }: { data: DashboardMetrics }) {
 function Areas({ data }: { data: DashboardMetrics }) {
   const max = Math.max(1, ...data.areas.map(a => a.count))
   return <Card title="Top áreas afectadas" height={LOWER_HEIGHT}>
-    <p data-dashboard-areas-caption className="mt-1 text-sm text-qms-muted">Solicitudes procedentes · Top 5</p>
+    <p data-dashboard-areas-caption className="mt-1 text-sm text-qms-muted">Solicitudes admisibles · Top 5</p>
     {data.areas.length ? <ul data-dashboard-areas className="mt-4 space-y-3">{data.areas.map(a => <li key={a.area} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(64px,1fr)_auto] items-center gap-2 text-sm">
       <span data-dashboard-area-name className="truncate text-qms-dark" title={a.area}>{a.area}</span><svg role="img" aria-label={a.area + ': ' + a.count} viewBox="0 0 100 7" preserveAspectRatio="none" className="h-3.5 w-full"><rect width="100" height="7" rx="3.5" fill={track} /><rect width={a.count / max * 100} height="7" rx="3.5" fill={primary} /></svg><strong className="tabular-nums">{a.count}</strong>
-    </li>)}</ul> : <p className="py-9 text-center text-sm text-qms-muted">Sin áreas registradas en solicitudes procedentes.</p>}
+    </li>)}</ul> : <p className="py-9 text-center text-sm text-qms-muted">Sin áreas registradas en solicitudes admisibles.</p>}
   </Card>
 }
 function Stage({ label, metric, showTarget = false }: { label: string; metric: CountMetric; showTarget?: boolean }) {
@@ -154,12 +154,12 @@ function Kpis({ data }: { data: DashboardMetrics }) {
   return <div className={KPI_GRID}>
       <RatioKpi title="Cumplimiento de plazos" metric={data.resolution} target suffix="en plazo" excluded={Math.max(0, data.observed - data.resolution.total)} />
       <Card title="Tiempo promedio de resolución" height={KPI_HEIGHT}><div data-dashboard-kpi-row className={KPI_ROW}><div className="min-w-0"><p className="text-4xl font-semibold tabular-nums text-qms-dark">{data.average === null ? '—' : fmt.format(data.average)}</p><p className="mt-1 text-sm text-qms-muted">días calendario<br />{data.durationTotal} resoluciones</p></div><svg viewBox="0 0 48 48" data-dashboard-kpi-ring className={KPI_RING} aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke={track} strokeWidth="4" /><path d="M24 12V24L32 29" fill="none" stroke={primary} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></div></Card>
-      <RatioKpi title="Solicitudes procedentes" metric={data.procedure} breakdown />
+      <RatioKpi title="Solicitudes admisibles" metric={data.procedure} breakdown />
       <Card title="Expedientes activos" height={KPI_HEIGHT}><p className="mt-1 text-4xl font-semibold tabular-nums text-qms-dark">{fmt.format(data.active)}</p><ActiveBar data={data} /></Card>
     </div>
 }
 function StageCompliance({ data }: { data: DashboardMetrics }) {
-  return <Card title="Cumplimiento por etapa" height={LOWER_HEIGHT}><div data-dashboard-stages className="mt-4 space-y-5"><Stage label="Evaluación · 3 días" metric={data.evaluation} showTarget /><Stage label="Investigación · 15 días" metric={data.investigation} /></div></Card>
+  return <Card title="Cumplimiento por etapa" height={LOWER_HEIGHT}><div data-dashboard-stages className="mt-4 space-y-5"><Stage label="Análisis · 3 días" metric={data.evaluation} showTarget /><Stage label="Investigación · 15 días" metric={data.investigation} /></div></Card>
 }
 
 export default function QuejasSummary({ data }: { data: DashboardMetrics }) {

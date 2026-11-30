@@ -29,9 +29,9 @@ export function CaseCompletionDate({ queja }: { queja: Queja }) {
 const mailStates: Record<string, string> = { pending: 'En cola de envío', leased: 'Enviando', retry: 'Reintento automático pendiente', sent: 'Enviado', uncertain: 'Envío por comprobar', failed: 'No se pudo enviar', skipped: 'Envío omitido' }
 const mailNames: Record<QuejaCorreoEstado['tipo'], string> = {
   recibido: 'Acuse de recibo', final: 'Correo al interesado', investigacion: 'Investigación',
-  solicitud_informacion: 'Solicitud de información', interno_recibido: 'Nueva solicitud', interno_evaluacion_1: 'Plazo de evaluación',
+  solicitud_informacion: 'Solicitud de información', interno_recibido: 'Nueva solicitud', interno_evaluacion_1: 'Plazo de análisis',
   interno_asignacion: 'Asignación', interno_investigacion_5: 'Plazo de investigación', interno_investigacion_3: 'Plazo de investigación',
-  interno_evaluacion_vencida: 'Evaluación vencida', interno_investigacion_vencida: 'Investigación vencida',
+  interno_evaluacion_vencida: 'Análisis vencido', interno_investigacion_vencida: 'Investigación vencida',
   interno_respuesta_cliente: 'Respuesta del cliente', interno_devolucion: 'Devolución para corregir', interno_reapertura: 'Reapertura',
   interno_recordatorio_3: 'Recordatorio de plazo', interno_recordatorio_1: 'Recordatorio urgente',
   interno_escalamiento_1: 'Seguimiento preventivo', interno_fallo_entrega: 'Aviso de entrega',
@@ -413,7 +413,7 @@ export function CaseCycle({ queja, audience = 'quality', compact = false, varian
 
 export function CaseAction({ queja, runs, children, plazoError, plazoLoading = false, condensed = false, variant = 'panel', heading, presentation = 'default', responsable, actionTitle, actionDetail }: { queja: Queja; runs: QuejaPlazoRun[]; children?: ReactNode; plazoError?: boolean; plazoLoading?: boolean; condensed?: boolean; variant?: CaseSectionVariant; heading?: string; presentation?: 'default' | 'reference'; responsable?: string; actionTitle?: string; actionDetail?: string }) {
   const action = CASE_ACTIONS[queja.estado], deadline = caseDeadline(queja, runs, undefined, plazoLoading)
-  // Evaluación conserva el mismo panel lateral y los tokens visuales de las demás etapas.
+  // Análisis conserva el mismo panel lateral y los tokens visuales de las demás etapas.
   if (presentation === 'reference' && queja.estado === 'Recibido' && !actionTitle) return (
     <CaseSection title="Siguiente paso" variant="plain">
       <div data-case-evaluation-actions className="flex min-w-0 flex-col">
@@ -424,7 +424,7 @@ export function CaseAction({ queja, runs, children, plazoError, plazoLoading = f
         </div>
         {plazoError && <p role="alert" className="mt-2 text-xs text-qms-muted">No se pudo cargar el detalle del calendario.</p>}
         <p className="mt-2 text-xs leading-relaxed text-qms-muted">Recibida {caseDate(queja.fecha)} · Tipo: {tipoVisible(queja)}</p>
-        <h4 className="mt-4 text-base font-semibold text-qms-dark">Evaluar procedencia</h4>
+        <h4 className="mt-4 text-base font-semibold text-qms-dark">{action.title}</h4>
         <p className="mt-1 text-[13px] leading-snug text-qms-muted">Seleccioná el resultado para continuar.</p>
         {children && <>
           <div className="mt-3 flex min-w-0 flex-col gap-2">{children}</div>

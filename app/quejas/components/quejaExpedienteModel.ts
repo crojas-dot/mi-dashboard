@@ -2,13 +2,16 @@ import type { Queja } from '@/lib/types'
 import type { QuejaPlazoRun } from '@/lib/queries/useQuejaSeguimiento'
 import { getQuejaDeadline, formatQuejaDeadlineDate } from '@/lib/utils/quejaDeadline'
 
+const ANALYSIS_STAGE = { id: 'evaluation', label: 'Análisis' } as const
+const ANALYSIS_TITLE = 'Análisis de procedencia'
+
 export const CASE_FLOW = [
-  { id: 'received', label: 'Recepción' }, { id: 'evaluation', label: 'Evaluación' },
+  { id: 'received', label: 'Recepción' }, ANALYSIS_STAGE,
   { id: 'investigation', label: 'Investigación' }, { id: 'quality_review', label: 'Revisión de GC' },
   { id: 'resolved', label: 'Resolución' }, { id: 'finished', label: 'Cierre' },
 ] as const
 export const CASE_ACTIONS: Record<string, { step: number; title: string; detail: string; action: string }> = {
-  Recibido: { step: 1, title: 'Evaluar procedencia', detail: 'Revisá la solicitud y asigná responsable si procede.', action: 'Tomar decisión' },
+  Recibido: { step: 1, title: ANALYSIS_TITLE, detail: 'Revisá la solicitud y asigná responsable si procede.', action: 'Tomar decisión' },
   'En Investigación': { step: 2, title: 'Investigar la solicitud', detail: 'Documentá los hallazgos, la resolución y su oficio.', action: 'Resolver' },
   'Pendiente de Revisión GC': { step: 3, title: 'Revisar la conclusión', detail: 'Aprobá la propuesta o devolvela para ajustes.', action: 'Aprobar y continuar' },
   Resuelto: { step: 4, title: 'Preparar respuesta al cliente', detail: 'Generá el expediente y redactá el correo final.', action: 'Redactar respuesta' },
@@ -34,7 +37,7 @@ export function getCaseTriageNextStep(
 ): CaseTriageNextStepData {
   switch (estado) {
     case 'Recibido': return {
-      title: 'Evaluar procedencia',
+      title: ANALYSIS_TITLE,
       description: 'Revisa la solicitud y evidencias para determinar si procede.',
       ctaLabel: 'Revisar solicitud completa', icon: 'clipboard', tone: 'blue',
     }
@@ -88,12 +91,12 @@ export interface CaseRoleCycle {
 /** Recorrido de lectura del expediente; no cambia estados, plazos ni permisos. */
 export function getCaseProcessCycle(queja: Pick<Queja, 'estado'>): CaseRoleCycle {
   const steps = [
-    { id: 'evaluation', label: 'Evaluación' },
+    ANALYSIS_STAGE,
     { id: 'investigation', label: 'Investigación' },
     { id: 'quality_review', label: 'Revisión de Calidad' },
     { id: 'finished', label: 'Cierre' },
   ]
-  // No Procede cierra tras la evaluación; no atribuirle investigación o revisión.
+  // No Procede cierra tras el análisis; no atribuirle investigación o revisión.
   const visibleSteps = queja.estado === 'No Procede' ? [steps[0], steps[3]] : steps
   const positions: Record<string, number> = { Recibido: 0, 'En Investigación': 1, 'Pendiente de Revisión GC': 2, Resuelto: 3, Finalizado: 4, 'No Procede': 2 }
   const position = Object.hasOwn(positions, queja.estado) ? positions[queja.estado] : -1
@@ -107,7 +110,7 @@ export function getCaseRoleCycle(queja: Pick<Queja, 'estado'>, audience: CaseAud
     if (estado === 'No Procede') return {
       label: 'Gestión de Calidad', detail: 'No procedencia registrada; no requiere revisión de investigación.',
       steps: [
-        { id: 'evaluation', label: 'Evaluación', current: false, completed: true },
+        { ...ANALYSIS_STAGE, current: false, completed: true },
         { id: 'finished', label: 'Cierre', current: false, completed: true },
       ],
     }
@@ -124,7 +127,7 @@ export function getCaseRoleCycle(queja: Pick<Queja, 'estado'>, audience: CaseAud
       label: 'Gestión de Calidad',
       detail: estado === 'En Investigación' ? 'Investigación a cargo del responsable.' : 'Progreso del estado actual.',
       steps: [
-        { id: 'evaluation', label: 'Evaluación' },
+        ANALYSIS_STAGE,
         { id: 'quality_review', label: 'Revisión de Calidad' },
         { id: 'finished', label: 'Cierre' },
       ].map((step, index) => ({ ...step, current: index === position.current, completed: index < position.completed })),
@@ -196,7 +199,7 @@ export function caseDeadline(queja: Queja, runs: QuejaPlazoRun[], now = Date.now
     const elapsed = start === null ? null : count(start, Math.max(start, today))
     if (duration && duration > 0 && elapsed !== null) progress = Math.min(100, Math.max(0, elapsed / duration * 100))
   }
-  return { ...result, label: pending ? 'Consultando plazo…' : label, variant: pending ? 'gray' as const : result.variant, pending, progress, duration, business: business && calendarValid, stageTitle: (run?.stage_id ?? result.etapa) === 'quejas.investigation' ? 'Investigación' : (run?.stage_id ?? result.etapa) === 'quejas.evaluation' ? 'Evaluación inicial' : 'Plazo vigente' }
+  return { ...result, label: pending ? 'Consultando plazo…' : label, variant: pending ? 'gray' as const : result.variant, pending, progress, duration, business: business && calendarValid, stageTitle: (run?.stage_id ?? result.etapa) === 'quejas.investigation' ? 'Investigación' : (run?.stage_id ?? result.etapa) === 'quejas.evaluation' ? 'Análisis inicial' : 'Plazo vigente' }
 }
 export function caseDate(value?: string | null) {
   return value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('es-CR', { timeZone: 'America/Costa_Rica', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h12' }) : '—'

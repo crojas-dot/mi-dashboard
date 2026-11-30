@@ -15,6 +15,7 @@ export function cicloMisQuejas(estado: string, tieneDevolucion: boolean) {
   const indice = ETAPAS.findIndex(etapa => etapa.id === actual)
   return {
     actual,
+    inicial: estado === 'En Investigación' ? 'analisis' as const : actual,
     aprobada,
     etapas: ETAPAS.map((etapa, posicion) => ({
       ...etapa,

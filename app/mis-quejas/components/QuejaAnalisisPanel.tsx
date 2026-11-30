@@ -40,7 +40,7 @@ export default function QuejaAnalisisPanel({
     <div className="px-5 py-5 sm:px-8 sm:py-6">
       <section data-quality-review className="rounded-card border border-qms-warning/40 bg-soft-amber-bg px-4 py-3 text-soft-amber-text sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">Evaluación de Calidad</h3>
+          <h3 className="text-base font-semibold">Análisis de Calidad</h3>
           {decision && <Badge variant={noProcede ? 'gray' : 'blue'}>{decision}</Badge>}
         </div>
       {observacion ? <RichTextContent value={observacion} format={formato} />

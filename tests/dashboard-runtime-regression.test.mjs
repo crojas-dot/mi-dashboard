@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createClient } from '@supabase/supabase-js'
 import { QueryClient, QueryObserver } from '@tanstack/query-core'
 import { loadModule } from './load-module.mjs'
@@ -71,6 +73,16 @@ test('no inventa cumplimiento ni duraciones sin datos y no reutiliza una investi
   const repeat = summarizeDashboard(period, cases, [...events, { id: 10, case_id: 'a', occurred_at: '2026-01-14T12:00:00Z' }], runs)
   assert.equal(repeat.resolution.total, 2)
   assert.equal(repeat.resolution.good, 1)
+})
+
+test('el dashboard presenta las decisiones de la cohorte como admisibles y no admisibles', () => {
+  const { default: QuejasSummary } = loadModule('components/dashboard/QuejasSummary.tsx')
+  const data = summarizeDashboard(period, cases, events, runs)
+  const html = renderToStaticMarkup(createElement(QuejasSummary, { data }))
+  assert.match(html, /Solicitudes admisibles/)
+  assert.match(html, /2 admisibles · 1 no admisibles/)
+  assert.match(html, /Análisis · 3 días/)
+  assert.match(html, /Investigación · 15 días/)
 })
 
 function transport(intercept) {

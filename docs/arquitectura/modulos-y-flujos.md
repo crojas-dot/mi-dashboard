@@ -33,13 +33,18 @@ archivos, migraciones o documentación.
 | Integraciones | Supabase Auth/DB/RLS/RPC, Google Drive por API privada, IA por servidor, colas de correo en DB/Edge y emisor Apps Script | Acceso directo público a Drive, email garantizado en inbox, automatización desde Vercel |
 | Seguridad transversal | API Bearer y rol, guards del servidor, RLS, operaciones con revisión esperada, aislamiento de caché por identidad, BotID y cuotas de formulario | Sustituir autorizaciones de backend por controles visuales, MFA/antivirus/telemetría completos |
 
-**Estados y decisiones esenciales:** Recibido → evaluación → En Investigación →
+**Estados y decisiones esenciales:** Recibido → Análisis → En Investigación →
 Pendiente de Revisión GC → Resuelto → respuesta publicada / Finalizado, con rama
 No Procede y devoluciones/reaperturas justificadas. La resolución interna y el
 correo al ciudadano son productos distintos; una aprobación de Calidad no envía el
 mensaje final. Los plazos son del motor QMS y su calendario persistido, no simples
 diferencias de fechas naturales. La asignación y las operaciones conservan revisión
 optimista y permisos efectivos. Los folios anuales no se regeneran por abrir un editor.
+
+Mis Quejas abre en Análisis al entrar a un expediente en investigación. Desde
+esa vista se puede ir a Resolución para editar la propuesta. Ampliar el panel
+conserva la vista elegida. Al entrar a otro expediente o volver de Revisión de
+Calidad a investigación, vuelve a abrir Análisis.
 
 ### Dashboard activo
 
@@ -52,9 +57,9 @@ optimista y permisos efectivos. Los folios anuales no se regeneran por abrir un 
   visibles en ese año. No mezclar históricos con el año vigente.
 - Cohorte de ingresos del período: volumen mensual recibido, distribución
   de su estado actual, activos (Recibido, Investigación, Revisión GC, Resuelto).
-  Procedencia usa decisiones de esa cohorte, excluye Recibido, Felicitación y
-  tipo ausente, y acepta solo estados decisorios conocidos. Top 5 usa
-  `area_afectada` no vacía de los procedentes; no clasifica por tipo.
+  El dashboard presenta «Admisibles» y «No admisibles» con las decisiones de esa
+  cohorte. Excluye Recibido, Felicitación y tipo ausente, y acepta solo estados
+  decisorios conocidos. Top 5 usa `area_afectada` no vacía de los admisibles.
 - Resolución: eventos observados `qms_case_events.kind='resolved'`, por mes
   de resolución (incluye ingresos de otros períodos). Vincular la ejecución
   de investigación más reciente terminada antes del evento, configurada,
@@ -150,7 +155,7 @@ permisos ni datos persistidos.
   outbox, autorización Edge, Apps Script, seguimiento y pruebas por categoría.
   Aprobar la propuesta en GC no exige adelantar la publicación del oficio. El número
   nuevo precarga el folio como valor editable; no es otra serie ni cambia el folio.
-- Área afectada: selección directa en el panel de Evaluación; solo se edita en Recibido
+- Área afectada: selección directa en el panel de Análisis; solo se edita en Recibido
   con permisos y revisión capturada. Mis Quejas la consulta sin cargar el catálogo.
   Configuración administra `quejas/area_afectada`: editar, desactivar y restaurar sin
   borrar históricos ni asignar automáticamente una opción nueva al expediente.

@@ -161,7 +161,7 @@ export default function QuejaCierreResumen({ queja, adjuntos, adjuntosLoading, a
             <div data-case-reading-copy><h4 className="mb-2 text-sm font-semibold text-qms-dark">Descripción del cliente</h4>
               <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-qms-dark">{queja.descripcion || 'Sin descripción registrada.'}</p></div>
             {queja.justificacion_procede && <div data-case-reading-copy className="mt-6 border-t border-qms-border pt-5">
-              <h4 className="mb-3 text-sm font-semibold text-qms-dark">Evaluación de Calidad</h4>
+              <h4 className="mb-3 text-sm font-semibold text-qms-dark">Análisis de Calidad</h4>
               <RichTextContent value={queja.justificacion_procede} format={queja.justificacion_procede_formato} />
             </div>}
           </>)}

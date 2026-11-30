@@ -121,7 +121,7 @@ test('la CTA de revisión aparece arriba, antes del extracto, sin botones críti
 
 test('cada etapa de Calidad contiene título, contexto, icono, tono y CTA prominente', () => {
   const cases = [
-    ['Recibido', 'Evaluar procedencia', 'Revisa la solicitud y evidencias', 'Revisar solicitud completa', 'clipboard', 'blue'],
+    ['Recibido', 'Análisis de procedencia', 'Revisa la solicitud y evidencias', 'Revisar solicitud completa', 'clipboard', 'blue'],
     ['En Investigación', 'Seguimiento de caso', 'por María Responsable', 'Ver estado de la investigación', 'search', 'blue'],
     ['Pendiente de Revisión GC', 'Revisión de Calidad', 'Revisa la propuesta y evidencias', 'Revisar propuesta completa', 'review', 'amber'],
     ['Resuelto', 'Preparar respuesta al cliente', 'El caso fue aprobado', 'Redactar y publicar respuesta', 'mail', 'blue'],

@@ -28,7 +28,7 @@ independientemente del contacto y las acciones.
   con "+N más en ampliado". El scroll es corto y el pie auxiliar sigue fijo.
 - REGLA DE ORO: jamás habilitar decisiones de negocio sobre texto truncado.
   En contraído, Calidad usa una tarjeta con título/contexto/CTA según etapa:
-  Recibido «Evaluar procedencia» / «Revisar solicitud completa →»;
+  Recibido «Análisis de procedencia» / «Revisar solicitud completa →»;
   Investigación «Seguimiento de caso» / «Ver estado de la investigación →»;
   Revisión GC «Revisión de Calidad» / «Revisar propuesta completa →»;
   Resuelto «Preparar respuesta al cliente» / «Redactar y publicar respuesta →»
@@ -36,10 +36,10 @@ independientemente del contacto y las acciones.
   Finalizado/No Procede «Expediente cerrado» / «Ver expediente de cierre completo →».
   El CTA solo amplía,
   nunca aprueba, devuelve, deriva, publica ni abre una transición destructiva.
-  Los botones directos «Procede» y «No Procede» de Evaluación, «Aprobar», «Devolver», «Derivar a SACP»
+  Los botones directos «Procede» y «No Procede» de Análisis, «Aprobar», «Devolver», «Derivar a SACP»
   y «Redactar respuesta» permanecen únicamente en la columna derecha del
   ampliado, con sus mismos handlers, permisos y validaciones.
-  Evaluación reutiliza el `CaseSection` plano, `Badge`, `QuejaPlazoIndicator`
+  Análisis reutiliza el `CaseSection` plano, `Badge`, `QuejaPlazoIndicator`
   y `Button` con variantes primary/danger y tokens QMS. No añadir un segundo
   `w-80`, padding, bordes, altura o fondo dentro de la columna del workspace.
 - Las seis etapas usan triaje propio: Recibido (solicitud),
@@ -242,8 +242,9 @@ destellos como adorno. Los iconos que identifican controles siguen disponibles.
   en un ancho máximo de `70ch` (aproximación tipográfica, no 70 caracteres exactos)
   sin achicar el marco ni la barra de edición. En el lateral contraído se conserva
   la geometría anterior.
-  En Mis Quejas, el encabezado permite recorrer Análisis, Resolución y Revisión
-  de Calidad desde ambas presentaciones. Las etapas anteriores se consultan en
+  En Mis Quejas, un expediente en investigación abre en Análisis. El encabezado
+  permite recorrer Análisis, Resolución y Revisión de Calidad desde ambas
+  presentaciones. Las etapas anteriores se consultan en
   el expediente con la cabecera azul «Solo lectura». La tarjeta «Historial y notas» abre un
   diálogo centrado, con la misma altura que «Mis adjuntos». El contraído ofrece
   Historial y notas en el pie y amplía el lienzo al pedir edición. Ambos
@@ -251,7 +252,7 @@ destellos como adorno. Los iconos que identifican controles siguen disponibles.
   Los adjuntos de Análisis se leen al final, agrupados en cliente y archivos
   de Calidad/antecedentes. Resolución conserva la tarjeta «Mis adjuntos» a la
   izquierda y el editor al centro. La acción azul vive a la derecha al ampliar.
-  La evaluación de Calidad conserva su bloque café suave; la devolución usa un
+  El análisis de Calidad conserva su bloque café suave; la devolución usa un
   aviso amarillo. Revisión de Calidad reutiliza el resumen vertical de Quejas,
   con tarjetas que abren el mismo diálogo Anterior/Siguiente. Cada detalle
   empieza arriba y la última tarjeta muestra la fecha registrada de aprobación.
@@ -435,7 +436,7 @@ con `--qms-case-scrollbar-width`. El encabezado ampliado usa el fondo de
 superficie del sistema y botones Anterior y Siguiente de 44 px. Cliente y
 acciones quedan sobre el fondo del expediente.
 
-En Evaluación de Quejas y Resolución de Mis Quejas, **Mis adjuntos** antecede a
+En Análisis de Quejas y Resolución de Mis Quejas, **Mis adjuntos** antecede a
 **Historial y notas** en el lateral izquierdo. En Quejas, **Generar expediente** se
 ofrece al personal autorizado durante **Resuelto** mediante un botón azul
 suave. **Historial y notas** usa un diálogo común con
