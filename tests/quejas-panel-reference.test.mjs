@@ -241,12 +241,12 @@ test('resumen Gantt ampliado ocupa ancho disponible y altura intrínseca, sin al
   for (const preserveEditorWidth of [false, true]) {
     const summary = html(CaseWorkspace, { ...props, preserveEditorWidth, documentStyle: 'summary' })
     const main = summary.match(/<main data-case-document[^>]*>/)?.[0] ?? ''
-    assert.match(main, /data-case-summary="true"/)
+    assert.match(main, /data-case-gantt-summary="true"/)
     assert.match(main, /w-full/)
     assert.doesNotMatch(main, /max-w-\[210mm\]|min-h-\[calc|pb-6/)
     assert.match(summary, /data-case-document-scroll[^>]*items-center[^>]*p-6/)
     const sheet = html(CaseWorkspace, { ...props, preserveEditorWidth, documentStyle: 'sheet' })
-    assert.doesNotMatch(sheet, /data-case-summary=/)
+    assert.doesNotMatch(sheet, /data-case-gantt-summary=/)
     assert.match(sheet.match(/<main data-case-document[^>]*>/)?.[0] ?? '', /min-h-\[calc/)
   }
 })
