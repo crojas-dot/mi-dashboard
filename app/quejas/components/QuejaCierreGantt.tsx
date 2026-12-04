@@ -40,7 +40,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
   const hasAxis = data.dayCount > 0
   // Las semanas solo agrupan la cabecera: las pistas mantienen una unidad por
   // día para que una barra o un límite nunca se desplace dentro de una semana.
-  const widths = Array.from({ length: data.dayCount }, () => axis.weekly ? 8 : 22)
+  const widths: number[] = Array.from({ length: data.dayCount }, () => axis.weekly ? 8 : 22)
   for (const month of axis.months) {
     const minimum = Math.ceil(82 / month.weight)
     for (let i = month.index; i < month.index + month.weight; i++) widths[i] = Math.max(widths[i], minimum)
