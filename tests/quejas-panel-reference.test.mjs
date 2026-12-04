@@ -252,3 +252,16 @@ test('resumen Gantt ampliado ocupa ancho disponible y altura disponible, sin alt
     assert.match(sheet.match(/<main data-case-document[^>]*>/)?.[0] ?? '', /min-h-\[calc/)
   }
 })
+
+
+test('el límite de otro mes queda como fecha sin extender el calendario ni falsear marcas', () => {
+  const { default: Gantt } = loadModule('app/quejas/components/QuejaCierreGantt.tsx')
+  const q = { estado: 'No Procede', fecha: '2026-11-27T12:00:00Z', fecha_cierre: '2026-11-30T12:00:00Z' }
+  const run = { id: 'e', stage_id: 'quejas.evaluation', started_at: q.fecha, ended_at: q.fecha_cierre, expires_at: '2026-12-02T12:00:00Z', end_event: 'No Procede', provenance: 'configured', snapshot: {} }
+  const result = html(Gantt, { queja: q, runs: [run], archivos: 0, adjuntosLoading: false, adjuntosError: false, onOpen() {} })
+  assert.match(result, /data-gantt-month[^>]*title="noviembre de 2026"/)
+  assert.doesNotMatch(result, /data-gantt-month[^>]*diciembre/)
+  assert.match(result, /data-gantt-limit-outside[^>]*>Límite: 02\/12\/26/)
+  assert.doesNotMatch(result, /data-gantt-limit=/)
+  assert.match(result, /A tiempo/)
+})
