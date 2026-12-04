@@ -1,6 +1,7 @@
 import type { QuejaPlazoRun } from '@/lib/queries/useQuejaSeguimiento'
 import { civilDate } from '@/lib/utils/dashboardQuejas'
-import { esFechaCalendarioQms } from '@/lib/utils/qmsCalendar'
+import { calendarFrom, isWorkingDay, diasHabilesTranscurridos } from '@/lib/utils/qmsCalendar'
+export { diasHabilesTranscurridos } from '@/lib/utils/qmsCalendar'
 
 const DAY = 86_400_000
 const obj = (value: unknown): Record<string, unknown> =>
@@ -16,23 +17,8 @@ export function usaGanttCierre(estado: string, responsable: boolean) {
     : estado === 'Finalizado' || estado === 'No Procede'
 }
 
-type Calendar = { weekdays: number[]; holidays: Set<string> }
+type Calendar = NonNullable<ReturnType<typeof calendarFrom>>
 const midnight = (n: number) => Date.parse(civilDate(new Date(n)) + 'T00:00:00-06:00')
-
-function calendarFrom(snapshot: unknown): Calendar | null {
-  const calendar = obj(obj(snapshot).calendar)
-  const weekdays = calendar.weekdays
-  const holidays = Array.isArray(calendar.holidays) ? calendar.holidays.map(h => obj(h).date) : null
-  if (!Array.isArray(weekdays) || !weekdays.length || !weekdays.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
-    || new Set(weekdays).size !== weekdays.length || !holidays || !holidays.every(esFechaCalendarioQms)
-    || calendar.timezone !== 'America/Costa_Rica') return null
-  return { weekdays, holidays: new Set(holidays) }
-}
-
-function isWorkingDay(day: number, calendar: Calendar) {
-  const local = new Date(day - 6 * 3600000)
-  return calendar.weekdays.includes(local.getUTCDay() || 7) && !calendar.holidays.has(local.toISOString().slice(0, 10))
-}
 
 // Igual que qms_due: el primer día contado es el posterior a la recepción.
 function advanceBusinessDays(start: number, days: number, calendar: Calendar) {
@@ -42,17 +28,6 @@ function advanceBusinessDays(start: number, days: number, calendar: Calendar) {
     if (isWorkingDay(day, calendar)) days--
   }
   return days === 0 ? day : null
-}
-
-// El calendario QMS registra días civiles laborables, no horarios de oficina.
-export function diasHabilesTranscurridos(start: number, end: number, snapshot: unknown): number | null {
-  const calendar = calendarFrom(snapshot)
-  if (!calendar || !Number.isFinite(start) || !Number.isFinite(end) || end < start || end - start > 3660 * DAY) return null
-  let total = 0
-  for (let day = midnight(start); day < end; day += DAY) {
-    if (isWorkingDay(day, calendar)) total += Math.max(0, Math.min(end, day + DAY) - Math.max(start, day)) / DAY
-  }
-  return total
 }
 
 export function calcularGanttCierre(
