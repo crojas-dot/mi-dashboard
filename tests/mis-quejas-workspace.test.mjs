@@ -123,7 +123,7 @@ test('el trabajo conserva geometría, ciclo y editor integrado sin pestañas ni 
   assert.equal(workspace.props.qualitySideGutters, true)
   assert.equal(workspace.props.preserveEditorWidth, true)
   assert.equal(workspace.props.documentStyle, 'sheet')
-  assert.equal(panel.modal().props.headerTone, 'quality')
+  assert.equal(panel.modal().props.headerTone, 'case-notion')
   assert.ok(panel.nodes().some(node => node.props['data-mis-quejas-reading-column']))
   assert.ok(panel.nodes().some(node => node.props['data-mis-quejas-chevrons']))
   assert.equal(workspace.props.request, undefined, 'sin duplicar los datos del solicitante en el lateral')
