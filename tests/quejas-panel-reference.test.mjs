@@ -214,3 +214,23 @@ test('Gantt de cierre conserva dos carriles, límite individual, acceso al resum
   row[0].props.onClick()
   assert.deepEqual(opened, [0])
 })
+
+
+test('Gantt muestra calendario con celdas alineadas y fechas reales, incluso en densidad móvil', () => {
+  const { default: Gantt } = loadModule('app/quejas/components/QuejaCierreGantt.tsx')
+  const q = { estado: 'Finalizado', fecha: '2026-11-02T12:00:00Z', fecha_cierre: '2026-11-20T12:00:00Z' }
+  const snapshot = { rule: { duration: 3, day_type: 'business_days' }, calendar: { weekdays: [1,2,3,4,5], holidays: [], timezone: 'America/Costa_Rica' } }
+  const run = { id: 'e', stage_id: 'quejas.evaluation', started_at: q.fecha, ended_at: '2026-11-03T12:00:00Z', expires_at: '2026-11-05T12:00:00Z', end_event: 'En Investigación', provenance: 'configured', snapshot }
+  const result = html(Gantt, { queja: q, runs: [run], archivos: 1, adjuntosLoading: false, adjuntosError: false, onOpen() {} })
+  assert.match(result, /Calendario de ejecución/)
+  assert.match(result, /data-gantt-grid/)
+  assert.match(result, /data-gantt-axis="4"/)
+  assert.match(result, /data-gantt-axis="8"/)
+  assert.match(result, /data-gantt-axis="14"/)
+  assert.match(result, /02\/11/)
+  assert.equal((result.match(/data-gantt-cell=/g) || []).length, 2 * (4 + 8 + 14))
+  assert.equal((result.match(/data-gantt-bar=/g) || []).length, 1)
+  assert.equal((result.match(/data-gantt-limit=/g) || []).length, 1)
+  assert.match(result, /Ver resumen/)
+  assert.doesNotMatch(result, /overflow-x-auto/)
+})
