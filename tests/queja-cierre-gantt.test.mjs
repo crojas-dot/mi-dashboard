@@ -15,11 +15,11 @@ test('plazos exactos, calendario persistido, fracción hábil y marcas separadas
   const { rows } = calcularGanttCierre(q, [ev, inv])
   assert.equal(rows[0].status, 'ontime')
   assert.equal(rows[0].elapsed, .25)
-  assert.equal(formatoDuracionGantt(rows[0].elapsed), '< 1 día hábil')
+  assert.equal(formatoDuracionGantt(rows[0].elapsed), 'Mismo día')
   assert.equal(rows[1].status, 'late')
   assert.equal(rows[1].elapsed, 5)
   assert.equal(rows[1].nominal, 15)
-  assert.notEqual(rows[0].limit, rows[1].limit)
+  assert.notEqual(rows[0].limitDayIndex, rows[1].limitDayIndex)
   const equal = calcularGanttCierre(q, [{ ...ev, ended_at: ev.expires_at }])
   assert.equal(equal.rows[0].status, 'ontime')
 })
@@ -57,69 +57,65 @@ test('contrato por rol y estado', () => {
 })
 
 
-test('escala civil CR compartida, fechas agrupadas y columnas sin huecos', () => {
-  const data = calcularGanttCierre(q, [ev, inv])
-  assert.equal(data.axisStart, Date.parse('2026-11-02T00:00:00-06:00'))
-  assert.equal(data.axisEnd, Date.parse('2026-11-21T00:00:00-06:00'))
-  for (const max of [4, 8, 14]) {
-    const axis = columnasGantt(data.axisStart, data.axisEnd, max)
-    const cols = axis.columns
-    assert.equal(cols.length, max)
-    assert.equal(cols[0].start, data.axisStart)
-    assert.equal(cols.at(-1).end + 1, data.axisEnd)
-    assert.equal(cols.reduce((sum, c) => sum + c.weight, 0), 19)
-    assert.ok(axis.step - axis.minStep <= 1)
-    for (let i = 1; i < cols.length; i++) assert.equal(cols[i].start, cols[i - 1].end + 1)
+test('caso rápido: 18 días hábiles desde el día posterior, días naturales y barra de una celda', () => {
+  const received = '2026-11-25T14:00:00Z'
+  const closed = '2026-11-25T20:00:00Z'
+  const a = run('a', 'evaluation', received, '2026-11-25T16:00:00Z', '2026-12-01T05:59:59.999Z', 'En Investigación')
+  const b = run('b', 'investigation', a.ended_at, closed, '2026-12-17T05:59:59.999Z', 'Resuelto')
+  const q = { estado: 'Finalizado', fecha: received, fecha_cierre: closed }
+  const data = calcularGanttCierre(q, [a, b])
+  assert.equal(data.axisStart, Date.parse('2026-11-25T00:00:00-06:00'))
+  assert.equal(data.axisEnd, Date.parse('2026-12-22T00:00:00-06:00'))
+  assert.equal(data.dayCount, 27)
+  assert.equal(data.nonWorkingDays.slice(1).filter(x => x === false).length, 18)
+  assert.equal(data.nonWorkingDays.filter(x => x === true).length, 8)
+  for (const row of data.rows) {
+    assert.equal(row.startDayIndex, 0)
+    assert.equal(row.endDayIndex, 0)
+    assert.equal(row.endDayIndex - row.startDayIndex + 1, 1)
+    assert.equal(formatoDuracionGantt(row.elapsed), 'Mismo día')
+    assert.equal(row.status, 'ontime')
   }
-  assert.equal(data.rows[0].offset + data.rows[0].width, data.rows[1].offset)
-  assert.equal(columnasGantt(null, null, 4).columns.length, 0)
+  assert.notEqual(data.rows[0].limitDayIndex, data.rows[1].limitDayIndex)
+  const axis = columnasGantt(data.axisStart, data.axisEnd)
+  assert.equal(axis.weekly, false)
+  assert.equal(axis.columns.length, 27)
+  assert.deepEqual(axis.months.map(m => m.weight), [6,21])
+  assert.ok(axis.columns.every(c => c.weight === 1))
+  const holiday = r => ({ ...r, snapshot: { ...r.snapshot, calendar: { ...r.snapshot.calendar, holidays: [{ date: '2026-12-01', description: 'Feriado' }] } } })
+  const shifted = calcularGanttCierre(q, [holiday(a), holiday(b)])
+  assert.equal(shifted.axisEnd, Date.parse('2026-12-23T00:00:00-06:00'))
+  assert.equal(shifted.nonWorkingDays[6], true)
+  const long = calcularGanttCierre({ ...q, fecha_cierre: '2027-01-12T20:00:00Z' }, [a, { ...b, ended_at: '2027-01-12T18:00:00Z' }])
+  assert.equal(long.axisEnd, Date.parse('2027-01-13T00:00:00-06:00'))
+  assert.equal(long.rows[1].status, 'late')
+  assert.equal(long.rows[1].endDayIndex, long.dayCount - 1)
+  const weeks = columnasGantt(long.axisStart, long.axisEnd)
+  assert.equal(weeks.weekly, true)
+  assert.equal(weeks.columns.reduce((sum,c) => sum + c.weight, 0), long.dayCount)
+  assert.ok(weeks.columns.every(c => c.weight <= 7))
+  for (const c of weeks.columns) assert.equal(c.index, (c.start - long.axisStart) / 86400000)
 })
 
+test('No Procede conserva tres días hábiles, fin de semana y una sola fila', () => {
+  const q = { estado: 'No Procede', fecha: '2026-11-27T14:00:00Z', fecha_cierre: '2026-11-27T20:00:00Z' }
+  const a = run('a', 'evaluation', q.fecha, q.fecha_cierre, '2026-12-03T05:59:59.999Z', 'No Procede')
+  const data = calcularGanttCierre(q, [a])
+  assert.equal(data.rows.length, 1)
+  assert.equal(data.dayCount, 6)
+  assert.equal(data.axisEnd, Date.parse('2026-12-03T00:00:00-06:00'))
+  assert.deepEqual(data.nonWorkingDays, [false,true,true,false,false,false])
+  assert.equal(data.rows[0].limitDayIndex, 5)
+  const historical = calcularGanttCierre(q, [])
+  assert.equal(historical.rows[0].status, 'unknown')
+  assert.equal(historical.rows[0].startDayIndex, null)
+  assert.ok(historical.nonWorkingDays.every(day => day === null))
+})
 
-test('duración redondeada a uno conserva concordancia singular y explicita aproximación', () => {
+test('duraciones en lenguaje natural sin símbolos técnicos', () => {
   assert.equal(formatoDuracionGantt(1), '1 día hábil')
-  assert.equal(formatoDuracionGantt(1.01), '≈ 1 día hábil')
-  assert.equal(formatoDuracionGantt(.5), '< 1 día hábil')
-})
-
-
-test('meses agrupados sin cruzar su límite y días consecutivos cuando hay espacio', () => {
-  const start = Date.parse('2026-11-27T00:00:00-06:00')
-  const end = Date.parse('2026-12-22T00:00:00-06:00')
-  const full = columnasGantt(start, end, 26)
-  assert.equal(full.columns.length, 25)
-  assert.equal(full.months.length, 2)
-  assert.equal(full.months[0].count, 4)
-  assert.equal(full.months[1].count, 21)
-  assert.ok(full.columns.every(c => c.weight === 1))
-  for (const max of [4, 10]) {
-    const narrow = columnasGantt(start, end, max)
-    assert.equal(narrow.columns.length, max)
-    assert.equal(narrow.months.length, 2)
-    assert.equal(narrow.columns.reduce((sum, c) => sum + c.weight, 0), 25)
-    assert.ok(narrow.columns.some(c => c.start === Date.parse('2026-12-01T00:00:00-06:00')))
-    for (let i = 1; i < narrow.columns.length; i++) assert.equal(narrow.columns[i].start, narrow.columns[i - 1].end + 1)
-  }
-  const historical = columnasGantt(start, Date.parse('2028-01-01T00:00:00-06:00'), 4)
-  assert.equal(historical.months.length, 4)
-  assert.equal(historical.columns.at(-1).end + 1, Date.parse('2028-01-01T00:00:00-06:00'))
-})
-
-
-test('el calendario termina en el período real y no añade un mes por un vencimiento futuro', () => {
-  const received = '2026-11-27T14:00:00Z'
-  const completed = '2026-11-30T20:00:00Z'
-  const a = run('a', 'evaluation', received, '2026-11-30T16:00:00Z', '2026-12-02T23:00:00Z', 'En Investigación')
-  const b = run('b', 'investigation', a.ended_at, completed, '2026-12-21T23:00:00Z', 'Resuelto')
-  const closed = { estado: 'Finalizado', fecha: received, fecha_cierre: completed }
-  const data = calcularGanttCierre(closed, [a, b])
-  assert.equal(data.axisEnd, Date.parse('2026-12-01T00:00:00-06:00'))
-  assert.equal(columnasGantt(data.axisStart, data.axisEnd, 26).months.length, 1)
-  assert.equal(columnasGantt(data.axisStart, data.axisEnd, 26).columns.length, 4)
-  assert.ok(data.rows.every(row => row.status === 'ontime' && row.limit === null))
-  assert.equal(data.rows[1].due, Date.parse(b.expires_at))
-  const crossing = calcularGanttCierre({ ...closed, fecha_cierre: '2026-12-03T19:00:00Z' }, [a, { ...b, ended_at: '2026-12-03T18:00:00Z' }])
-  assert.equal(columnasGantt(crossing.axisStart, crossing.axisEnd, 26).months.length, 2)
-  assert.notEqual(crossing.rows[0].limit, null)
-  assert.equal(crossing.rows[1].limit, null)
+  assert.equal(formatoDuracionGantt(1.01), '1 día hábil')
+  assert.equal(formatoDuracionGantt(.5), 'Mismo día')
+  assert.equal(formatoDuracionGantt(2), '2 días hábiles')
+  assert.equal(columnasGantt(null, null).columns.length, 0)
 })
