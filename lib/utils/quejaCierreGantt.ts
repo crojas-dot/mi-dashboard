@@ -16,25 +16,41 @@ export function usaGanttCierre(estado: string, responsable: boolean) {
     : estado === 'Finalizado' || estado === 'No Procede'
 }
 
-// El calendario QMS registra días civiles laborables, no horarios de oficina.
-// Una fracción representa la porción real del día civil hábil transcurrida.
-export function diasHabilesTranscurridos(start: number, end: number, snapshot: unknown): number | null {
+type Calendar = { weekdays: number[]; holidays: Set<string> }
+const midnight = (n: number) => Date.parse(civilDate(new Date(n)) + 'T00:00:00-06:00')
+
+function calendarFrom(snapshot: unknown): Calendar | null {
   const calendar = obj(obj(snapshot).calendar)
   const weekdays = calendar.weekdays
   const holidays = Array.isArray(calendar.holidays) ? calendar.holidays.map(h => obj(h).date) : null
   if (!Array.isArray(weekdays) || !weekdays.length || !weekdays.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
     || new Set(weekdays).size !== weekdays.length || !holidays || !holidays.every(esFechaCalendarioQms)
-    || calendar.timezone !== 'America/Costa_Rica' || !Number.isFinite(start) || !Number.isFinite(end)
-    || end < start || end - start > 3660 * DAY) return null
-  const excluded = new Set(holidays)
-  // Costa Rica mantiene UTC-06:00; cada medianoche civil es 06:00 UTC.
-  let midnight = Date.parse(civilDate(new Date(start)) + 'T00:00:00-06:00')
+    || calendar.timezone !== 'America/Costa_Rica') return null
+  return { weekdays, holidays: new Set(holidays) }
+}
+
+function isWorkingDay(day: number, calendar: Calendar) {
+  const local = new Date(day - 6 * 3600000)
+  return calendar.weekdays.includes(local.getUTCDay() || 7) && !calendar.holidays.has(local.toISOString().slice(0, 10))
+}
+
+// Igual que qms_due: el primer día contado es el posterior a la recepción.
+function advanceBusinessDays(start: number, days: number, calendar: Calendar) {
+  let day = midnight(start)
+  for (let safety = 0; days > 0 && safety < 30000; safety++) {
+    day += DAY
+    if (isWorkingDay(day, calendar)) days--
+  }
+  return days === 0 ? day : null
+}
+
+// El calendario QMS registra días civiles laborables, no horarios de oficina.
+export function diasHabilesTranscurridos(start: number, end: number, snapshot: unknown): number | null {
+  const calendar = calendarFrom(snapshot)
+  if (!calendar || !Number.isFinite(start) || !Number.isFinite(end) || end < start || end - start > 3660 * DAY) return null
   let total = 0
-  for (; midnight < end; midnight += DAY) {
-    const date = new Date(midnight - 6 * 3600000)
-    if (weekdays.includes(date.getUTCDay() || 7) && !excluded.has(date.toISOString().slice(0, 10))) {
-      total += Math.max(0, Math.min(end, midnight + DAY) - Math.max(start, midnight)) / DAY
-    }
+  for (let day = midnight(start); day < end; day += DAY) {
+    if (isWorkingDay(day, calendar)) total += Math.max(0, Math.min(end, day + DAY) - Math.max(start, day)) / DAY
   }
   return total
 }
@@ -67,78 +83,62 @@ export function calcularGanttCierre(
   const received = stamp(queja.fecha), closed = stamp(queja.fecha_cierre), approved = stamp(aprobacion)
   const actualStart = Number.isFinite(received) ? received : starts.length ? Math.min(...starts) : null
   const actualEnd = Number.isFinite(approved) ? approved : Number.isFinite(closed) ? closed : ends.length ? Math.max(...ends) : null
-  const earliest = Math.min(...starts, actualStart ?? Infinity)
-  const latest = Math.max(...ends, actualEnd ?? -Infinity)
-  // El eje abarca únicamente la ejecución real, no el plazo futuro no utilizado.
-  // Los límites posteriores se conservan como fecha, sin dibujar una marca falsa.
-  const midnight = (n: number) => Date.parse(civilDate(new Date(n)) + 'T00:00:00-06:00')
+  const earliest = actualStart ?? Infinity
+  // El horizonte es una referencia visual de 3 + 15 días hábiles, no un nuevo
+  // vencimiento. Usar las versiones capturadas en las corridas originales.
+  const originalCalendar = (stage: string) => runs
+    .filter(r => r.stage_id === stage && r.provenance === 'configured' && Number.isFinite(stamp(r.started_at)))
+    .sort((a, b) => stamp(a.started_at) - stamp(b.started_at))
+    .map(r => calendarFrom(r.snapshot)).find((c): c is Calendar => c !== null) ?? null
+  const evaluation = originalCalendar(stages[0].id)
+  const investigation = originalCalendar(stages[1].id)
+  const firstCalendar = evaluation ?? investigation
+  const secondCalendar = investigation ?? evaluation
+  const evaluationEnd = Number.isFinite(earliest) && firstCalendar ? advanceBusinessDays(earliest, 3, firstCalendar) : null
+  const horizon = selected.length === 1 ? evaluationEnd
+    : evaluationEnd !== null && secondCalendar ? advanceBusinessDays(evaluationEnd, 15, secondCalendar) : null
+  const latest = Math.max(...ends, ...selected.flatMap(r => r.due === null ? [] : [r.due]), actualEnd ?? -Infinity, horizon ?? -Infinity)
   const hasAxis = Number.isFinite(earliest) && Number.isFinite(latest) && latest >= earliest
   const origin = hasAxis ? midnight(earliest) : NaN
   const endAxis = hasAxis ? midnight(latest) + DAY : NaN
-  const pct = (n: number | null) => n === null || !Number.isFinite(origin) || !Number.isFinite(endAxis)
-    ? 0 : Math.min(100, Math.max(0, (n - origin) / Math.max(1, endAxis - origin) * 100))
-  return { actualStart, actualEnd, axisStart: hasAxis ? origin : null, axisEnd: hasAxis ? endAxis : null, rows: selected.map(r => ({ ...r,
-    offset: pct(r.start), width: Math.max(0, pct(r.end) - pct(r.start)), limit: r.due !== null && hasAxis && r.due >= origin && r.due < endAxis ? pct(r.due) : null,
+  const dayCount = hasAxis ? Math.round((endAxis - origin) / DAY) : 0
+  const dayIndex = (n: number | null) => n === null || !hasAxis || n < origin || n >= endAxis ? null : Math.floor((midnight(n) - origin) / DAY)
+  const nonWorkingDays = Array.from({ length: dayCount }, (_, i) => {
+    const day = origin + i * DAY
+    const calendar = selected.length === 1 || evaluationEnd === null || day <= evaluationEnd ? firstCalendar : secondCalendar
+    return calendar ? !isWorkingDay(day, calendar) : null
+  })
+  return { actualStart, actualEnd, axisStart: hasAxis ? origin : null, axisEnd: hasAxis ? endAxis : null, dayCount, nonWorkingDays, rows: selected.map(r => ({
+    ...r, startDayIndex: dayIndex(r.start), endDayIndex: dayIndex(r.end), limitDayIndex: dayIndex(r.due),
   })) }
 }
 
-/** La escala no cambia al agrupar. Cada columna diaria o intervalo pertenece
- * a un mes; únicamente en históricos muy extensos se agrupan meses completos. */
-export function columnasGantt(start: number | null, end: number | null, maxColumns: number) {
-  type Column = { start: number; end: number; weight: number }
-  type Month = Column & { count: number }
-  if (start === null || end === null || !Number.isFinite(start) || !Number.isFinite(end)
-    || !Number.isInteger(maxColumns) || maxColumns < 1 || end <= start) {
-    return { columns: [] as Column[], months: [] as Month[], step: 0, minStep: 0 }
-  }
-  const monthRanges: Column[] = []
-  // Los extremos del eje son medianoches de Costa Rica (UTC-06).
+/** Cada celda diaria conserva su índice. En rangos largos, solo la cabecera
+ * se agrupa por semanas dentro de cada mes; la escala diaria sigue intacta. */
+export function columnasGantt(start: number | null, end: number | null) {
+  const columns: { start: number; end: number; weight: number; index: number; week: number }[] = []
+  const months: { start: number; end: number; weight: number; index: number }[] = []
+  if (start === null || end === null || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return { columns, months, weekly: false }
+  const days = Math.round((end - start) / DAY)
+  const weekly = days > 35
   for (let first = start; first < end;) {
     const local = new Date(first - 6 * 3600000)
     const next = Math.min(end, Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1, 6))
-    monthRanges.push({ start: first, end: next - 1, weight: (next - first) / DAY })
+    months.push({ start: first, end: next - 1, weight: (next - first) / DAY, index: (first - start) / DAY })
+    let week = 1
+    for (let day = first; day < next;) {
+      const stop = Math.min(next, day + (weekly ? 7 : 1) * DAY)
+      columns.push({ start: day, end: stop - 1, weight: (stop - day) / DAY, index: (day - start) / DAY, week: week++ })
+      day = stop
+    }
     first = next
   }
-  const columns: Column[] = []
-  const months: Month[] = []
-  if (monthRanges.length > maxColumns) {
-    // En históricos que abarcan más meses de los que caben, no inventar días.
-    for (let i = 0; i < maxColumns; i++) {
-      const first = monthRanges[Math.floor(i * monthRanges.length / maxColumns)]
-      const last = monthRanges[Math.floor((i + 1) * monthRanges.length / maxColumns) - 1]
-      const group = { start: first.start, end: last.end, weight: (last.end + 1 - first.start) / DAY }
-      columns.push(group)
-      months.push({ ...group, count: 1 })
-    }
-  } else {
-    const count = Math.min(Math.ceil((end - start) / DAY), maxColumns)
-    const allocation = monthRanges.map(() => 1)
-    // Priorizar la división más larga, manteniendo siempre los cambios de mes.
-    for (let remaining = count - allocation.length; remaining > 0; remaining--) {
-      let best = -1
-      for (let i = 0; i < monthRanges.length; i++) {
-        if (allocation[i] >= monthRanges[i].weight) continue
-        if (best < 0 || monthRanges[i].weight / allocation[i] > monthRanges[best].weight / allocation[best]) best = i
-      }
-      if (best < 0) break
-      allocation[best]++
-    }
-    for (let i = 0; i < monthRanges.length; i++) {
-      const range = monthRanges[i], count = allocation[i]
-      months.push({ ...range, count })
-      for (let j = 0; j < count; j++) {
-        const first = range.start + Math.floor(j * range.weight / count) * DAY
-        const next = Math.min(range.end + 1, range.start + Math.floor((j + 1) * range.weight / count) * DAY)
-        columns.push({ start: first, end: next - 1, weight: (next - first) / DAY })
-      }
-    }
-  }
-  return { columns, months, step: Math.max(...columns.map(c => c.weight)), minStep: Math.min(...columns.map(c => c.weight)) }
+  return { columns, months, weekly }
 }
 
 export function formatoDuracionGantt(days: number | null) {
   if (days === null) return 'Sin datos evaluables'
-  if (days < 1) return '< 1 día hábil'
+  if (days < 1) return 'Mismo día'
   const rounded = Math.round(days * 10) / 10
-  return (rounded === 1 && days !== 1 ? '≈ ' : '') + new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(rounded) + (rounded === 1 ? ' día hábil' : ' días hábiles')
+  return new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(rounded) + (rounded === 1 ? ' día hábil' : ' días hábiles')
 }
