@@ -68,13 +68,34 @@ export function calcularGanttCierre(
   const received = stamp(queja.fecha), closed = stamp(queja.fecha_cierre), approved = stamp(aprobacion)
   const actualStart = Number.isFinite(received) ? received : starts.length ? Math.min(...starts) : null
   const actualEnd = Number.isFinite(approved) ? approved : Number.isFinite(closed) ? closed : ends.length ? Math.max(...ends) : null
-  const origin = Math.min(...starts, actualStart ?? Infinity)
-  const endAxis = Math.max(...ends, ...limits, actualEnd ?? -Infinity)
+  const earliest = Math.min(...starts, actualStart ?? Infinity)
+  const latest = Math.max(...ends, ...limits, actualEnd ?? -Infinity)
+  // La cuadrícula comienza en medianoche civil y abarca también los límites,
+  // aunque el expediente haya concluido antes. Sin fin conocido no hay escala.
+  const midnight = (n: number) => Date.parse(civilDate(new Date(n)) + 'T00:00:00-06:00')
+  const hasAxis = Number.isFinite(earliest) && Number.isFinite(latest) && latest >= earliest
+  const origin = hasAxis ? midnight(earliest) : NaN
+  const endAxis = hasAxis ? midnight(latest) + DAY : NaN
   const pct = (n: number | null) => n === null || !Number.isFinite(origin) || !Number.isFinite(endAxis)
     ? 0 : Math.min(100, Math.max(0, (n - origin) / Math.max(1, endAxis - origin) * 100))
-  return { actualStart, actualEnd, rows: selected.map(r => ({ ...r,
+  return { actualStart, actualEnd, axisStart: hasAxis ? origin : null, axisEnd: hasAxis ? endAxis : null, rows: selected.map(r => ({ ...r,
     offset: pct(r.start), width: Math.max(0, pct(r.end) - pct(r.start)), limit: pct(r.due),
   })) }
+}
+
+/** Columnas de días civiles, agrupadas según el ancho disponible. Las tres
+ * densidades conservan exactamente el mismo dominio y posición de cada barra. */
+export function columnasGantt(start: number | null, end: number | null, maxColumns: number) {
+  if (start === null || end === null || !Number.isFinite(start) || !Number.isFinite(end)
+    || !Number.isInteger(maxColumns) || maxColumns < 1 || end <= start) return { columns: [], step: 0 }
+  const days = Math.ceil((end - start) / DAY)
+  const step = Math.ceil(days / maxColumns)
+  const columns = Array.from({ length: Math.ceil(days / step) }, (_, index) => {
+    const first = start + index * step * DAY
+    const exclusiveEnd = Math.min(end, first + step * DAY)
+    return { start: first, end: exclusiveEnd - 1, weight: (exclusiveEnd - first) / DAY }
+  })
+  return { columns, step }
 }
 
 export function formatoDuracionGantt(days: number | null) {
