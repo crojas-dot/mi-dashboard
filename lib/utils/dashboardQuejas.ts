@@ -6,6 +6,7 @@ export interface DashboardPeriod { start: string; end: string; months: string[];
 export interface DashboardCase { id: string; fecha: string; tipo?: string | null; categoria?: string | null; estado: string; area_afectada: string | null; plazo_filtro?: 'por_vencer' | 'vencidos' | 'sin_plazo' | 'completados' | null }
 export interface DashboardRun { id: string; case_id: string; stage_id: string; started_at: string; expires_at: string | null; ended_at: string | null; end_event: string | null; provenance: string; snapshot?: unknown }
 export interface DashboardEvent { id: number; case_id: string; occurred_at: string }
+export interface DashboardSentResponse { id: string; queja_id: string; created_at: string; sent_at: string | null; status: string; tipo: string }
 export interface CountMetric { good: number; total: number }
 export interface StageMetric extends CountMetric { average: number | null; nominal: number | null; durationTotal: number; averageOnTime: boolean | null }
 export const OPEN_STATES = ['Recibido', 'En Investigación', 'Pendiente de Revisión GC', 'Resuelto'] as const
@@ -39,7 +40,7 @@ const eligibleDecision = (q: DashboardCase) => tipoVisible(q) !== 'Felicitación
   [...OPEN_STATES.slice(1), 'Finalizado', 'No Procede'].includes(q.estado)
 const proceeds = (q: DashboardCase) => eligibleDecision(q) && q.estado !== 'No Procede'
 
-export function summarizeDashboard(period: DashboardPeriod, cases: DashboardCase[], events: DashboardEvent[], runs: DashboardRun[]) {
+export function summarizeDashboard(period: DashboardPeriod, cases: DashboardCase[], events: DashboardEvent[], runs: DashboardRun[], responses: DashboardSentResponse[] = []) {
   const cohort = cases.filter(q => inPeriod(q.fecha, period))
   const byId = new Map(cases.map(q => [q.id, q]))
   const monthly = period.months.map(month => ({ month, received: 0, resolvedOnTime: 0, resolvedLate: 0, resolvedEvaluable: 0 }))
@@ -68,13 +69,32 @@ export function summarizeDashboard(period: DashboardPeriod, cases: DashboardCase
       .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at) || a.id.localeCompare(b.id))[0]
     if (!matching || consumed.has(matching.id) || !evaluable(matching)) continue
     consumed.add(matching.id)
-    const elapsed = diasHabilesTranscurridos(Date.parse(q.fecha), Date.parse(event.occurred_at), matching.snapshot)
-    if (elapsed !== null) { sumDays += elapsed; durationTotal++ }
     resolutionTotal++
     const m = byMonth.get(civilDate(event.occurred_at).slice(0, 7)); if (m) m.resolvedEvaluable++
     if (Date.parse(event.occurred_at) <= Date.parse(matching.expires_at!)) {
       resolutionGood++; if (m) m.resolvedOnTime++
     } else if (m) m.resolvedLate++
+  }
+  // La aprobación interna no equivale al envío. Anclar al momento de creación
+  // del correo final evita atribuirlo a una investigación reabierta después.
+  const countedResponses = new Set<string>()
+  const countedRuns = new Set<string>()
+  for (const response of [...responses].sort((a,b) => Date.parse(a.sent_at ?? '') - Date.parse(b.sent_at ?? '') || a.id.localeCompare(b.id))) {
+    if (response.tipo !== 'final' || response.status !== 'sent' || !response.sent_at || !inPeriod(response.sent_at, period)
+      || countedResponses.has(response.id)) continue
+    const q = byId.get(response.queja_id)
+    const created = Date.parse(response.created_at)
+    const sent = Date.parse(response.sent_at)
+    if (!q || !Number.isFinite(created) || created > sent || created < Date.parse(q.fecha)) continue
+    const candidates = (runsByCase.get(q.id) ?? []).filter(r => !!r.ended_at && Date.parse(r.ended_at) <= created
+      && (r.stage_id === 'quejas.investigation' || r.stage_id === 'quejas.evaluation' && r.end_event === 'No Procede'))
+      .sort((a,b) => Date.parse(b.ended_at!) - Date.parse(a.ended_at!) || Date.parse(b.started_at) - Date.parse(a.started_at) || a.id.localeCompare(b.id))
+    const matching = candidates[0]
+    if (!matching || !evaluable(matching) || countedRuns.has(matching.id)) continue
+    const elapsed = diasHabilesTranscurridos(Date.parse(q.fecha), sent, matching.snapshot)
+    if (elapsed === null) continue
+    countedResponses.add(response.id); countedRuns.add(matching.id)
+    sumDays += elapsed; durationTotal++
   }
   const stageMetric = (stage: string): StageMetric => {
     const completed = runs.filter(r => r.stage_id === stage && r.ended_at && inPeriod(r.ended_at, period) && evaluable(r))
