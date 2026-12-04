@@ -47,7 +47,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
           {hasAxis ? axes.map(axis => <div key={axis.count} data-gantt-axis={axis.count} className={axis.classes + ' min-w-0'} style={gridColumns(axis.columns)}>
             {axis.columns.map((column, index) => <div key={column.start} data-gantt-date
               title={shortDate(column.start) + ' – ' + shortDate(column.end)}
-              className={'min-w-0 overflow-hidden px-0.5 py-2 text-center text-[11px] font-medium tabular-nums leading-tight text-qms-dark @min-[850px]:text-xs ' + (index ? 'border-l border-qms-border' : '')}>
+              className={'min-w-0 break-words py-2 text-center text-[10px] font-medium tabular-nums leading-tight text-qms-dark @min-[480px]:text-[11px] @min-[1000px]:text-[12px] ' + (index ? 'border-l border-qms-border' : '')}>
               {dateTick.format(column.start)}
             </div>)}
           </div>) : <p className="px-2 py-2 text-center text-xs text-qms-muted">Sin fechas verificables</p>}
