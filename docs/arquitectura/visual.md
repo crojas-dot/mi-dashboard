@@ -182,7 +182,7 @@ importado antes de modificar archivos similares de una etapa anterior.
   inclusive; la marca punteada del vencimiento real queda en su propia fila.
   Tres líneas: nombre, duración/estado (Mismo día, A tiempo, Vencida),
   plazo nominal. Sin notas técnicas ni fechas duplicadas. Históricos sin
-  registro quedan neutros. Cabecera con rango legible, leyenda y pie
+  registro quedan neutros. Cabecera «Línea de tiempo del expediente» con rango legible, leyenda y pie
   de archivos reales + «Ver resumen →».
   En las vistas ampliadas con Gantt, el workspace utiliza una superficie de resumen
   horizontal de ancho y altura útiles completos, con filas flexibles y el pie
@@ -498,6 +498,8 @@ ISO de API/DB, orden, plazos y reglas de negocio.
   librerías externas. Azul para proceden/recibidas, verde a tiempo y rojo
   #DE4041 vencidas. La tendencia muestra las tres series y valores positivos,
   tooltip por hover/foco. Distribución conserva dona y porcentajes enteros.
+  Tendencia en pantalla conserva el viewBox de 620 × 250 para aprovechar el área.
+  El tiempo de respuesta mide recepción hasta envío final confirmado al interesado.
   Duraciones en días hábiles reales, redondeo entero, «< 1 día hábil» para
   fracciones; sin metas porcentuales ni fórmulas. Plazo esperado de 18 días
   y plazos nominales por etapa cuando son verificables. No inventar datos.
