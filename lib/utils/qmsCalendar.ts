@@ -95,6 +95,8 @@ export function parseQmsCalendar(value: unknown): QmsCalendar {
   }
 }
 
+const obj = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 const DAY = 86_400_000
 type Calendar = { weekdays: number[]; holidays: Set<string> }
 const midnight = (n: number) => Math.floor((n - 6 * 3600000) / DAY) * DAY + 6 * 3600000
