@@ -196,3 +196,21 @@ test('el panel ampliado de dos columnas permite continuar la rueda al expediente
     assert.ok(outer.includes('overflow-y-auto overscroll-contain'))
   }
 })
+
+
+test('Gantt de cierre conserva dos carriles, límite individual, acceso al resumen y neutralidad', () => {
+  const { default: Gantt } = loadModule('app/quejas/components/QuejaCierreGantt.tsx')
+  const props = { queja: { estado: 'Finalizado', fecha: '2026-11-02T12:00:00Z' }, runs: [], archivos: 2, adjuntosLoading: false, adjuntosError: false, onOpen() {} }
+  const tree = Gantt(props)
+  const nodes = value => Array.isArray(value) ? value.flatMap(nodes) : value?.props ? [value, ...nodes(value.props.children)] : []
+  const all = nodes(tree)
+  assert.equal(all.filter(n => n.props['data-gantt-stage']).length, 2)
+  assert.equal(all.filter(n => n.props['data-gantt-bar'] !== undefined).length, 0)
+  assert.equal(all.filter(n => n.props['data-gantt-limit'] !== undefined).length, 0)
+  const opened = []
+  const no = nodes(Gantt({ ...props, queja: { ...props.queja, estado: 'No Procede' }, onOpen: step => opened.push(step) }))
+  const row = no.filter(n => n.props['data-gantt-stage'])
+  assert.equal(row.length, 1)
+  row[0].props.onClick()
+  assert.deepEqual(opened, [0])
+})
