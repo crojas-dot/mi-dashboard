@@ -1,11 +1,13 @@
 import { tipoVisible } from '@/lib/constants/quejas'
+import { diasHabilesTranscurridos } from '@/lib/utils/qmsCalendar'
 
 export type PeriodChoice = 'year' | 'six' | 'previous'
 export interface DashboardPeriod { start: string; end: string; months: string[]; label: string; year: number }
 export interface DashboardCase { id: string; fecha: string; tipo?: string | null; categoria?: string | null; estado: string; area_afectada: string | null; plazo_filtro?: 'por_vencer' | 'vencidos' | 'sin_plazo' | 'completados' | null }
-export interface DashboardRun { id: string; case_id: string; stage_id: string; started_at: string; expires_at: string | null; ended_at: string | null; end_event: string | null; provenance: string }
+export interface DashboardRun { id: string; case_id: string; stage_id: string; started_at: string; expires_at: string | null; ended_at: string | null; end_event: string | null; provenance: string; snapshot?: unknown }
 export interface DashboardEvent { id: number; case_id: string; occurred_at: string }
 export interface CountMetric { good: number; total: number }
+export interface StageMetric extends CountMetric { average: number | null; nominal: number | null; durationTotal: number; averageOnTime: boolean | null }
 export const OPEN_STATES = ['Recibido', 'En Investigación', 'Pendiente de Revisión GC', 'Resuelto'] as const
 export const STATES = [...OPEN_STATES, 'Finalizado', 'No Procede', 'Otros'] as const
 const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Costa_Rica', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -40,7 +42,7 @@ const proceeds = (q: DashboardCase) => eligibleDecision(q) && q.estado !== 'No P
 export function summarizeDashboard(period: DashboardPeriod, cases: DashboardCase[], events: DashboardEvent[], runs: DashboardRun[]) {
   const cohort = cases.filter(q => inPeriod(q.fecha, period))
   const byId = new Map(cases.map(q => [q.id, q]))
-  const monthly = period.months.map(month => ({ month, received: 0, resolvedOnTime: 0, resolvedEvaluable: 0 }))
+  const monthly = period.months.map(month => ({ month, received: 0, resolvedOnTime: 0, resolvedLate: 0, resolvedEvaluable: 0 }))
   const byMonth = new Map(monthly.map(m => [m.month, m]))
   const distribution = STATES.map(state => ({ state, count: cohort.filter(q => state === 'Otros' ? !(STATES.slice(0, -1) as readonly string[]).includes(q.estado) : q.estado === state).length }))
   const decisions = cohort.filter(eligibleDecision)
@@ -61,27 +63,40 @@ export function summarizeDashboard(period: DashboardPeriod, cases: DashboardCase
     if (!inPeriod(event.occurred_at, period)) continue
     const q = byId.get(event.case_id); if (!q) continue
     observed++
-    const elapsed = Date.parse(event.occurred_at) - Date.parse(q.fecha)
-    if (Number.isFinite(elapsed) && elapsed >= 0) { sumDays += elapsed / 86_400_000; durationTotal++ }
     const matching = (runsByCase.get(event.case_id) ?? [])
       .filter(r => r.stage_id === 'quejas.investigation' && !!r.ended_at && Date.parse(r.ended_at) <= Date.parse(event.occurred_at))
       .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at) || a.id.localeCompare(b.id))[0]
     if (!matching || consumed.has(matching.id) || !evaluable(matching)) continue
     consumed.add(matching.id)
+    const elapsed = diasHabilesTranscurridos(Date.parse(q.fecha), Date.parse(event.occurred_at), matching.snapshot)
+    if (elapsed !== null) { sumDays += elapsed; durationTotal++ }
     resolutionTotal++
     const m = byMonth.get(civilDate(event.occurred_at).slice(0, 7)); if (m) m.resolvedEvaluable++
     if (Date.parse(event.occurred_at) <= Date.parse(matching.expires_at!)) {
       resolutionGood++; if (m) m.resolvedOnTime++
-    }
+    } else if (m) m.resolvedLate++
   }
-  const stageMetric = (stage: string): CountMetric => {
+  const stageMetric = (stage: string): StageMetric => {
     const completed = runs.filter(r => r.stage_id === stage && r.ended_at && inPeriod(r.ended_at, period) && evaluable(r))
-    return { good: completed.filter(onTime).length, total: completed.length }
+    const durations = completed.flatMap(r => {
+      const elapsed = diasHabilesTranscurridos(Date.parse(r.started_at), Date.parse(r.ended_at!), r.snapshot)
+      const rule = (r.snapshot as { rule?: { duration?: unknown; day_type?: unknown } } | null)?.rule
+      const nominal = rule?.day_type === 'business_days' && typeof rule.duration === 'number' && Number.isInteger(rule.duration) && rule.duration > 0 ? rule.duration : null
+      return elapsed === null ? [] : [{ elapsed, nominal }]
+    })
+    const average = durations.length ? durations.reduce((sum, d) => sum + d.elapsed, 0) / durations.length : null
+    // No presentar un plazo único si en el período coexistieron versiones distintas.
+    const limits = new Set(durations.map(d => d.nominal))
+    const nominal = limits.size === 1 ? durations[0].nominal : null
+    return { good: completed.filter(onTime).length, total: completed.length, average, nominal,
+      durationTotal: durations.length, averageOnTime: average !== null && nominal !== null ? average <= nominal : null }
   }
+  const activeCases = cohort.filter(q => (OPEN_STATES as readonly string[]).includes(q.estado))
+  const overdue = activeCases.filter(q => q.estado !== 'Resuelto' && q.plazo_filtro === 'vencidos').length
+  const current = activeCases.filter(q => q.estado === 'Resuelto' || q.plazo_filtro === 'por_vencer').length
   return {
     received: cohort.length, distribution, monthly,
-    active: distribution.slice(0, OPEN_STATES.length).reduce((sum, s) => sum + s.count, 0),
-    overdue: cohort.filter(q => q.plazo_filtro === 'vencidos' && ['Recibido', 'En Investigación', 'Pendiente de Revisión GC'].includes(q.estado)).length,
+    active: activeCases.length, overdue, current, unknownDeadline: activeCases.length - overdue - current,
     procedure: { good: decisions.filter(proceeds).length, total: decisions.length },
     resolution: { good: resolutionGood, total: resolutionTotal }, observed,
     average: durationTotal ? sumDays / durationTotal : null, durationTotal,

@@ -11,7 +11,7 @@ const { dashboardPeriod, summarizeDashboard } = model
 const now = new Date('2026-11-24T17:00:00Z')
 const period = dashboardPeriod('year', now)
 const caseRow = (id, fecha, estado, tipo = 'Queja', area_afectada = 'Área A') => ({ id, fecha, estado, tipo, area_afectada })
-const run = (id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance = 'configured') => ({ id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance })
+const run = (id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance = 'configured') => ({ id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance, snapshot: { rule: { duration: stage_id === 'quejas.evaluation' ? 3 : 15, day_type: 'business_days' }, calendar: { timezone: 'America/Costa_Rica', weekdays: [1,2,3,4,5], holidays: [] } } })
 const cases = [
   caseRow('a', '2026-01-02T12:00:00Z', 'Finalizado'),
   caseRow('b', '2026-11-02T12:00:00Z', 'No Procede'),
@@ -51,7 +51,10 @@ test('agregación usa plazos persistidos, excluye felicitaciones y pendientes de
   assert.equal(data.resolution.good, 1)
   assert.equal(data.resolution.total, 2)
   assert.equal(data.observed, 3)
-  assert.equal(data.durationTotal, 3)
+  assert.equal(data.durationTotal, 2)
+  assert.equal(data.monthly[0].resolvedLate, 1)
+  assert.equal(data.evaluation.average, 1)
+  assert.equal(data.evaluation.nominal, 3)
   assert.equal(data.monthly[0].received, 1)
   assert.equal(data.monthly[0].resolvedOnTime, 1)
   assert.equal(data.monthly[0].resolvedEvaluable, 2)
@@ -75,16 +78,36 @@ test('no inventa cumplimiento ni duraciones sin datos y no reutiliza una investi
   assert.equal(repeat.resolution.good, 1)
 })
 
-test('el dashboard presenta las decisiones de la cohorte como admisibles y no admisibles', () => {
+test('el dashboard presenta siete tarjetas, procedencia y vencimientos con lenguaje claro', () => {
   const { default: QuejasSummary } = loadModule('components/dashboard/QuejasSummary.tsx')
   const data = summarizeDashboard(period, cases, events, runs)
   const html = renderToStaticMarkup(createElement(QuejasSummary, { data }))
-  assert.match(html, /Solicitudes admisibles/)
-  assert.match(html, /2 admisibles · 1 no admisibles/)
-  assert.match(html, /1 fuera de plazo/)
-  assert.match(html, /pendientes vencidos/)
-  assert.match(html, /Análisis · 3 días/)
-  assert.match(html, /Investigación · 15 días/)
+  assert.equal((html.match(/<section /g) || []).length, 7)
+  assert.match(html, /Procedencia de solicitudes/)
+  assert.match(html, /solicitudes evaluadas/)
+  assert.match(html, /Vencidas/)
+  assert.match(html, /Por publicar/)
+  assert.match(html, /Tiempo promedio por etapa/)
+  assert.doesNotMatch(html, /Meta 90|días calendario|admisibles|fuera de plazo|Cumplimiento de plazos/)
+  const empty = renderToStaticMarkup(createElement(QuejasSummary, { data: summarizeDashboard(period, [], [], []) }))
+  assert.match(empty, /Sin datos evaluables/)
+  assert.doesNotMatch(empty, />0%<|>0 días hábiles</)
+})
+
+test('duración hábil usa feriados persistidos, fechas CR y no reutiliza corridas', () => {
+  const received = '2026-11-27T12:00:00Z'
+  const ended = '2026-12-01T12:00:00Z'
+  const p = dashboardPeriod('year', new Date('2026-12-10T12:00:00Z'))
+  const a = run('r', 'x', 'quejas.investigation', received, ended, ended, 'Resuelto')
+  a.snapshot.calendar.holidays = [{date:'2026-11-30',description:'Feriado sintético'}]
+  const data = summarizeDashboard(p, [caseRow('x',received,'Finalizado')], [{id:1,case_id:'x',occurred_at:ended},{id:2,case_id:'x',occurred_at:'2026-12-02T12:00:00Z'}], [a])
+  assert.equal(data.average, 1)
+  assert.equal(data.durationTotal, 1)
+  assert.equal(data.investigation.average, 1)
+  assert.equal(data.investigation.good, 1)
+  assert.equal(data.monthly[11].resolvedOnTime, 1)
+  assert.equal(data.monthly[11].resolvedLate, 0)
+  assert.equal(summarizeDashboard(p,[caseRow('x',received,'Finalizado')],[{id:1,case_id:'x',occurred_at:ended}],[{...a,snapshot:null}]).average,null)
 })
 
 test('vencidos usa el mismo filtro civil de la bandeja y solo ingresos del período sin resolver', () => {
@@ -96,7 +119,11 @@ test('vencidos usa el mismo filtro civil de la bandeja y solo ingresos del perí
     {...caseRow('done', '2026-11-01T12:00:00Z', 'Resuelto'), plazo_filtro: 'vencidos'},
     {...caseRow('old', '2025-11-01T12:00:00Z', 'Recibido'), plazo_filtro: 'vencidos'},
   ]
-  assert.equal(summarizeDashboard(period, rows, [], []).overdue, 2)
+  const data = summarizeDashboard(period, rows, [], [])
+  assert.equal(data.overdue, 2)
+  assert.equal(data.current, 2)
+  assert.equal(data.unknownDeadline, 1)
+  assert.equal(data.current + data.overdue + data.unknownDeadline, data.active)
 })
 
 test('Análisis y Resolución son vistas vigentes durante investigación; revisión devuelta es histórica', () => {

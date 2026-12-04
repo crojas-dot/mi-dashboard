@@ -488,24 +488,19 @@ ISO de API/DB, orden, plazos y reglas de negocio.
 
 - Cabecera «Dashboard · Indicadores del SGC», pestañas horizontales accesibles
   (Quejas activa por defecto), selector de período e Imprimir / PDF discretos.
-  Solo Quejas dibuja ocho tarjetas; las demás muestran preparación sin datos.
+  Solo Quejas dibuja siete tarjetas; las demás muestran preparación sin datos.
 - Fondo #F4F7F6, Inter heredada, tarjeta blanca con borde fino uniforme y sin
   bordes laterales destacados. Azul #024796, verde QMS #198754, ámbar y gris.
-- Tres filas con escala legible del Dashboard anterior: 4 KPIs de altura mínima
-  184px (altura mínima, sin recortar contenido); tendencia y dona de 350px (65/35 cuando el espacio útil lo permite);
-  áreas y cumplimiento por etapa de 270px. Títulos de 18px, texto secundario
-  de 14px, valores principales de 36px, anillos KPI de 88–116px y dona de 200px. En los KPI de proporción y tiempo,
-  texto a la izquierda y SVG a la derecha en una sola fila; conteos breves
-  con buen contraste.
-  Paddings de 20px en escritorio. Cuatro KPIs desde 1120px de ancho del contenido,
-  dos en pantallas intermedias; permitir scroll vertical antes que miniaturizar.
-- SVG puro: anillos delgados, puntas redondeadas, barras segmentadas,
-  etiquetas cortas, leyenda y tooltip de tendencia por hover/foco; sin Chart.js
-  ni Recharts. Valores positivos encima de cada barra, sin mostrar ceros
-  ni inventar datos; leyenda de dona con cantidad y porcentaje. Meta 90%
-  rotulada sobre su marca vertical en la primera barra de etapas; los
-  conteos se expresan como «X de Y a tiempo». La meta es solo referencia;
-  no sustituye denominadores reales. Sin notas repetidas bajo tendencia.
+- Tres filas: tres KPI iguales (procedencia, tiempo promedio de respuesta,
+  expedientes activos); tendencia mensual y distribución 65/35; áreas y
+  tiempo promedio por etapa 50/50. KPI con barras horizontales, sin anillos
+  ni reloj; mini-bloques de estados sin cortar palabras. SVG puro sin
+  librerías externas. Azul para proceden/recibidas, verde a tiempo y rojo
+  #DE4041 vencidas. La tendencia muestra las tres series y valores positivos,
+  tooltip por hover/foco. Distribución conserva dona y porcentajes enteros.
+  Duraciones en días hábiles reales, redondeo entero, «< 1 día hábil» para
+  fracciones; sin metas porcentuales ni fórmulas. Plazo esperado de 18 días
+  y plazos nominales por etapa cuando son verificables. No inventar datos.
 - DashboardLoading comparte grillas, tarjetas y alturas con QuejasSummary;
   formas fijas CSS motion-safe, sin temporizadores por registro. Error real
   con reintento, sin datos evaluables no equivale a 0%.
@@ -514,9 +509,9 @@ ISO de API/DB, orden, plazos y reglas de negocio.
   Los demás módulos usan página qms-standard (papel/margen del navegador). Liberar ancestros y ocultar sus hermanos (shell/portales).
   DashboardPrintReport reutiliza los componentes SVG y la misma data ya
   autorizada, sin consultas adicionales y oculto en pantalla. Dos bloques:
-  hoja 1, cabecera oficial azul, cuatro KPIs y tendencia de ancho completo
-  con viewBox amplio y marco de 226px; hoja 2, cabecera compacta, distribución
-  y áreas en dos columnas, cumplimiento por etapa de ancho completo. Cada
+  hoja 1, cabecera oficial azul, tres KPIs y tendencia de ancho completo
+  con viewBox amplio y marco de 204px; hoja 2, cabecera compacta, distribución
+  y áreas en dos columnas, tiempo promedio por etapa de ancho completo. Cada
   hoja lleva pie ISO 9001 con Página 1 de 2 / Página 2 de 2. Un único salto
   después de la primera hoja; no fijar altura ni recortar datos. Verificar
   paginación, MediaBox panorámico y ausencia de encabezados de Chrome con

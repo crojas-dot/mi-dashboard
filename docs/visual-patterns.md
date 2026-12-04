@@ -358,7 +358,7 @@ destellos como adorno. Los iconos que identifican controles siguen disponibles.
   identidad/perfil/permisos; no habilita el dashboard. Botones de al menos 44px.
 - Si se recarga durante un cierre de sesión pendiente, se continúa el cierre.
   La marca de bloqueo no contiene información de cuenta y no concede permisos.
-- El dashboard usa `DashboardLoading` variante executive: cuatro KPIs, dos gráficos y dos tarjetas inferiores, las mismas grillas/alturas que QuejasSummary. Formas fijas, movimiento reducido, sin tabla ni feed. Los módulos parciales no montan indicadores. Ver [contrato ejecutivo](arquitectura/visual.md).
+- El dashboard usa `DashboardLoading` variante executive: tres KPIs, dos gráficos y dos tarjetas inferiores, las mismas grillas/alturas que QuejasSummary. Formas fijas, movimiento reducido, sin tabla ni feed. Los módulos parciales no montan indicadores. Ver [contrato ejecutivo](arquitectura/visual.md).
 - `LoadingSkeleton` es la carga inicial compartida de los módulos activos: table
   para listados/permisos, form para ajustes/formulario público, cards para IA y
   list para historial, hallazgos, comentarios y evidencias. Cinco filas de tabla

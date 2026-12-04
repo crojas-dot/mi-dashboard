@@ -25,17 +25,18 @@ const states = ['Recibido', 'En Investigación', 'Pendiente de Revisión GC', 'R
 const data = {
   received: counts.reduce((sum, n) => sum + n, 0),
   active: counts.slice(0, 4).reduce((sum, n) => sum + n, 0),
+  current: 90, overdue: 14, unknownDeadline: 0,
   resolution: { good: 18, total: 20 }, observed: 23, average: 13.5, durationTotal: 23,
-  procedure: { good: 61, total: 67 }, evaluation: { good: 22, total: 26 }, investigation: { good: 18, total: 20 },
+  procedure: { good: 61, total: 67 }, evaluation: { good: 22, total: 26, average: 2, nominal: 3, durationTotal: 26, averageOnTime: true }, investigation: { good: 18, total: 20, average: 16, nominal: 15, durationTotal: 20, averageOnTime: false },
   distribution: states.map((state, i) => ({ state, count: counts[i] })),
-  monthly: Array.from({ length: 12 }, (_, i) => ({ month: '2026-' + String(i + 1).padStart(2, '0'), received: 8 + i * 3, resolvedOnTime: i % 3 ? i + 1 : 0, resolvedEvaluable: i + 3 })),
+  monthly: Array.from({ length: 12 }, (_, i) => ({ month: '2026-' + String(i + 1).padStart(2, '0'), received: 8 + i * 3, resolvedOnTime: i % 3 ? i + 1 : 0, resolvedLate: i % 3 ? 2 : i + 3, resolvedEvaluable: i + 3 })),
   areas: ['Evaluación de organismos de certificación y verificación', 'Acreditación de laboratorios de ensayo y calibración', 'Gestión administrativa y atención de usuarios', 'Servicios de inspección y seguimiento técnico', 'Gestión de calidad y mejora continua'].map((area, i) => ({ area, count: 28 - i * 4 })),
 }
 const report = renderToStaticMarkup(createElement(DashboardPrintReport, { data, period: '2026', generated: '24 de noviembre de 2026, 5:00 p. m.' }))
 const temp = mkdtempSync(join(tmpdir(), 'qms-print-'))
 const filename = join(temp, 'report.html')
 writeFileSync(filename, '<!doctype html><html lang="es"><head><meta charset="utf-8"><style>' + css + '</style></head><body class="select-none"><div class="flex h-dvh overflow-hidden bg-qms-background"><aside class="w-64">SIDEBAR OCULTO</aside><div class="flex min-w-0 flex-1 flex-col"><header>HEADER OCULTO</header><main id="app-content" class="relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"><div data-dashboard-print><div data-dashboard-screen class="print:hidden">PANTALLA OCULTA</div>' + report + '</div></main></div></div></body></html>')
-const chrome = spawn(executable, ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + join(temp, 'profile'), 'about:blank'], { stdio: 'ignore' })
+const chrome = spawn(executable, ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + join(temp, 'profile'), 'about:blank'], { stdio: 'ignore', detached: process.platform !== 'win32' })
 let socket
 try {
   const portFile = join(temp, 'profile', 'DevToolsActivePort')
@@ -58,7 +59,7 @@ try {
   })
   const call = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++seq
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error('Tiempo agotado: ' + method)) }, 15_000)
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('Tiempo agotado: ' + method)) }, 60_000)
     pending.set(id, { resolve, reject, timer })
     socket.send(JSON.stringify({ id, method, params }))
   })
@@ -96,7 +97,7 @@ try {
       assert.doesNotMatch(first.stdout, /Distribución por estado|Top áreas afectadas|SIDEBAR OCULTO|PANTALLA OCULTA/)
       assert.match(second.stdout, /Distribución por estado/)
       assert.match(second.stdout, /Top áreas afectadas/)
-      assert.match(second.stdout, /Cumplimiento por etapa/)
+      assert.match(second.stdout, /Tiempo promedio por etapa/)
       assert.match(second.stdout, /Página\s+2\s+de\s+2/)
       assert.doesNotMatch(second.stdout, /Tendencia mensual/)
       // El orden de pintura (raw) evita intercalar cantidades de la otra columna.
@@ -106,10 +107,17 @@ try {
     }
     console.log(label + ': 2 láminas panorámicas 297 × 167 mm, sin encabezados del navegador')
   }
+} catch (error) {
+  console.error('Validación PDF:', error)
+  throw error
 } finally {
   socket?.close()
   chrome.kill()
   await new Promise(resolve => { if (chrome.exitCode !== null || chrome.signalCode !== null) resolve(); else { chrome.once('exit', resolve); setTimeout(resolve, 2000).unref() } })
-  // Chromium puede mantener procesos hijos escribiendo durante el cierre.
+  // El perfil es exclusivo de esta prueba. Detener también los hijos de
+  // Chromium que sobrevivan al proceso padre antes de retirarlo.
+  if (process.platform !== 'win32' && chrome.pid) {
+    try { process.kill(-chrome.pid, 'SIGKILL') } catch (error) { if (error.code !== 'ESRCH') throw error }
+  }
   rmSync(temp, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
 }

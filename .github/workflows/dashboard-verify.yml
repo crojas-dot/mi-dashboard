@@ -9,6 +9,11 @@ on:
       - 'components/Sidebar.tsx'
       - 'lib/queries/useDashboard.ts'
       - 'lib/utils/dashboardQuejas.ts'
+      - 'lib/utils/qmsCalendar.ts'
+      - 'lib/utils/quejaCierreGantt.ts'
+      - 'tests/queja-cierre-gantt.test.mjs'
+      - 'tests/navigation-prefetch.test.mjs'
+      - 'tests/qms-calendar.test.mjs'
       - 'tests/dashboard-runtime-regression.test.mjs'
       - 'tests/dashboard-print-browser.mjs'
       - '.github/workflows/dashboard-verify.yml'
@@ -36,7 +41,7 @@ jobs:
         run: npm run lint
       - name: Dashboard runtime regression
         if: always() && steps.install.outcome == 'success'
-        run: node --test tests/dashboard-runtime-regression.test.mjs
+        run: node --test tests/dashboard-runtime-regression.test.mjs tests/queja-cierre-gantt.test.mjs tests/navigation-prefetch.test.mjs tests/qms-calendar.test.mjs
       - name: Build
         id: build
         if: always() && steps.install.outcome == 'success'
