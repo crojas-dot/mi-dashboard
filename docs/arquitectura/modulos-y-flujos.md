@@ -67,9 +67,11 @@ Calidad a investigación, vuelve a abrir Análisis.
   con la misma ejecución. Comparar instante de resolución contra expires_at.
   Sin ejecución verificable se excluye del denominador;
   no comparar fecha_cierre con fecha_sla ni reconstruir SLA.
-- Promedio de respuesta: días hábiles reales entre recepción y aprobación
-  observada de Calidad, con calendario de la ejecución vinculada y sin
-  reutilizarla. Sin calendario verificable se excluye del promedio. Promedio
+- Promedio de respuesta: días hábiles reales entre recepción y envío final
+  confirmado al interesado (sent_at de correo final sent), por período de
+  envío. El calendario proviene de la ejecución vinculada al encolado;
+  sin corrida/calendario verificables se excluye. Incluye No Procede con
+  evaluación verificable; no cuenta pendientes ni confunde aprobación con envío. Promedio
   por etapa: ejecuciones configuradas terminadas en el período, duración hábil
   del snapshot y cumplimiento ended_at <= expires_at. Se redondea la
   presentación a enteros, sin alterar el cálculo ni el plazo nominal.
