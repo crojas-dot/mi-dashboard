@@ -3,7 +3,7 @@
 import { useQueries, useQuery, type QueryFunctionContext } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { queryKeys } from './queryKeys'
-import { dashboardPeriod, summarizeDashboard, type DashboardPeriod, type DashboardCase, type DashboardEvent, type DashboardRun } from '@/lib/utils/dashboardQuejas'
+import { dashboardPeriod, summarizeDashboard, type DashboardPeriod, type DashboardCase, type DashboardEvent, type DashboardRun, type DashboardSentResponse } from '@/lib/utils/dashboardQuejas'
 import { getQuejaDeadlineDate, type QuejaConPlazo } from '@/lib/utils/quejaDeadline'
 
 export interface Indicador {
@@ -163,7 +163,7 @@ const chunks = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / 10
 export async function fetchDashboardQuejas(period: DashboardPeriod, signal: AbortSignal) {
   const previousStart = String(period.year - 1) + '-01-01T00:00:00-06:00'
   const previousEnd = String(period.year) + '-01-01T00:00:00-06:00'
-  const [cohort, events, completed, previous] = await Promise.all([
+  const [cohort, events, completed, previous, responses] = await Promise.all([
     readAll<DashboardCase>((a, b) => supabase.from('qms_quejas_bandeja').select(CASE_COLUMNS + ',plazo_filtro')
       .gte('fecha', period.start).lt('fecha', period.end).order('id').range(a, b).abortSignal(signal), signal),
     readAll<DashboardEvent>((a, b) => supabase.from('qms_case_events').select('id,case_id,occurred_at')
@@ -173,9 +173,12 @@ export async function fetchDashboardQuejas(period: DashboardPeriod, signal: Abor
       .in('stage_id', STAGE_IDS).gte('ended_at', period.start).lt('ended_at', period.end)
       .order('id').range(a, b).abortSignal(signal), signal),
     supabase.from('qms_quejas').select('id').gte('fecha', previousStart).lt('fecha', previousEnd).limit(1).abortSignal(signal),
+    readAll<DashboardSentResponse>((a,b) => supabase.from('queja_mail_outbox').select('id,queja_id,tipo,status,created_at,sent_at')
+      .eq('tipo', 'final').eq('status', 'sent').gte('sent_at', period.start).lt('sent_at', period.end)
+      .order('id').range(a,b).abortSignal(signal), signal),
   ])
   if (previous.error) throw previous.error
-  const ids = [...new Set(events.map(event => event.case_id))]
+  const ids = [...new Set([...events.map(event => event.case_id), ...responses.map(response => response.queja_id)])]
   const cohortIds = new Set(cohort.map(q => q.id))
   const other: DashboardCase[] = []
   const history: DashboardRun[] = []
@@ -187,13 +190,13 @@ export async function fetchDashboardQuejas(period: DashboardPeriod, signal: Abor
       missing.length ? readAll<DashboardCase>((a, b) => supabase.from('qms_quejas').select(CASE_COLUMNS)
         .in('id', missing).order('id').range(a, b).abortSignal(signal), signal) : Promise.resolve([]),
       readAll<DashboardRun>((a, b) => supabase.from('qms_stage_runs').select(RUN_COLUMNS)
-        .eq('stage_id', 'quejas.investigation').in('case_id', batch)
+        .in('stage_id', STAGE_IDS).in('case_id', batch)
         .lt('ended_at', period.end).order('id').range(a, b).abortSignal(signal), signal),
     ])
     other.push(...extra); history.push(...runs)
   }
   const runs = [...new Map([...completed, ...history].map(run => [run.id, run])).values()]
-  return { metrics: summarizeDashboard(period, [...cohort, ...other], events, runs), hasPrevious: !!previous.data?.length }
+  return { metrics: summarizeDashboard(period, [...cohort, ...other], events, runs, responses), hasPrevious: !!previous.data?.length }
 }
 
 export function dashboardQuejasOptions(period: DashboardPeriod) {
