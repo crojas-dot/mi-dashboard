@@ -7,6 +7,7 @@ import { caseDate } from './quejaExpedienteModel'
 const date = new Intl.DateTimeFormat('es-CR', { timeZone: 'America/Costa_Rica', day: '2-digit', month: '2-digit', year: '2-digit' })
 const dateTick = new Intl.DateTimeFormat('es-CR', { timeZone: 'America/Costa_Rica', day: '2-digit', month: '2-digit' })
 const shortDate = (value: number | null) => value === null ? '—' : date.format(value)
+const tickDate = (value: number | null) => value === null ? '—' : dateTick.format(value)
 interface Props {
   queja: { estado: string; fecha: string; fecha_cierre?: string | null }
   runs: readonly QuejaPlazoRun[]
@@ -65,6 +66,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
             <span className="text-[12px] leading-tight text-qms-muted">{row.nominal === null ? 'Plazo no registrado' : 'Plazo: ' + row.nominal + (row.nominal === 1 ? ' día hábil' : ' días hábiles')}</span>
             <span className="text-[12px] font-medium leading-tight text-qms-dark">{known ? formatoDuracionGantt(row.elapsed) : '—'}</span>
             <span className={'text-[12px] font-medium leading-tight ' + tone}>{status}</span>
+            {known && <span className="text-[11px] tabular-nums text-qms-muted">{tickDate(row.start)} – {tickDate(row.end)}</span>}
           </span>
           <span data-gantt-track className="relative min-w-0 self-stretch overflow-hidden"
             title={known ? 'Inicio: ' + shortDate(row.start) + ' · Fin: ' + shortDate(row.end) + ' · Límite: ' + shortDate(row.due) : status}>
@@ -72,7 +74,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
               {axis.columns.map((column, cell) => <span key={column.start} data-gantt-cell className={(cell ? 'border-l border-qms-border ' : '') + (cell % 2 ? 'bg-qms-hover-bg/45' : '')} />)}
             </span>)}
             {known && <>
-              <span data-gantt-bar className={'absolute top-1/2 h-7 min-w-[4px] -translate-y-1/2 rounded-sm ' + (row.status === 'ontime' ? 'bg-[#198754]' : 'bg-[#DE4041]')}
+              <span data-gantt-bar className={'absolute top-1/2 h-[55%] max-h-10 min-w-[4px] -translate-y-1/2 rounded-sm ' + (row.status === 'ontime' ? 'bg-[#198754]' : 'bg-[#DE4041]')}
                 style={{ left: 'min(' + row.offset + '%, calc(100% - 4px))', width: row.width + '%' }} />
               <span data-gantt-limit className="absolute inset-y-1 border-r-2 border-dashed border-qms-dark/70" style={{ left: 'min(' + row.limit + '%, calc(100% - 2px))' }} />
             </>}
@@ -82,7 +84,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
       })}
     </div>
     {hasAxis && <div className="mt-2 text-xs text-qms-muted">{axes.map(axis => <span key={axis.count} className={axis.count === 4 ? 'block @min-[420px]:hidden' : axis.count === 8 ? 'hidden @min-[420px]:block @min-[620px]:hidden' : 'hidden @min-[620px]:block'}>
-      Cada columna: {axis.step === 1 ? '1 día calendario' : axis.step + ' días calendario'} (última parcial si corresponde)
+      {axis.step === 1 ? 'Cada columna: 1 día calendario' : 'Columnas de ' + (axis.minStep === axis.step ? axis.step : axis.minStep + '–' + axis.step) + ' días calendario'} · Inicio de cada período
     </span>)}</div>}
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-qms-muted">
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#198754]" />A tiempo</span>
