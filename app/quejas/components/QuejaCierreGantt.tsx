@@ -84,7 +84,10 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
             <span className="text-xs leading-tight text-qms-muted">{row.nominal === null ? 'Plazo no registrado' : 'Plazo: ' + row.nominal + (row.nominal === 1 ? ' día hábil' : ' días hábiles')}</span>
             <span className="text-xs font-medium leading-tight text-qms-dark">{known ? formatoDuracionGantt(row.elapsed) : '—'}</span>
             <span className={'text-xs font-medium leading-tight ' + tone}>{status}</span>
-            {known && <span className="text-xs tabular-nums text-qms-muted">{tickDate(row.start)} – {tickDate(row.end)}</span>}
+            {known && <>
+              <span className="text-xs tabular-nums text-qms-muted">{tickDate(row.start)} – {tickDate(row.end)}</span>
+              {row.limit === null && <span data-gantt-limit-outside className="text-xs tabular-nums text-qms-muted">Límite: {shortDate(row.due)}</span>}
+            </>}
           </span>
           <span data-gantt-track className="relative min-w-0 self-stretch overflow-hidden"
             title={known ? 'Inicio: ' + shortDate(row.start) + ' · Fin: ' + shortDate(row.end) + ' · Límite: ' + shortDate(row.due) : status}>
@@ -94,7 +97,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
             {known && <>
               <span data-gantt-bar className={'absolute top-1/2 h-[72%] min-w-[10px] -translate-y-1/2 rounded-sm ' + (row.status === 'ontime' ? 'bg-[#198754]' : 'bg-[#DE4041]')}
                 style={{ left: 'min(' + row.offset + '%, calc(100% - 10px))', width: row.width + '%' }} />
-              <span data-gantt-limit className="absolute inset-y-1 border-r-2 border-dashed border-qms-dark/70" style={{ left: 'min(' + row.limit + '%, calc(100% - 2px))' }} />
+              {row.limit !== null && <span data-gantt-limit className="absolute inset-y-1 border-r-2 border-dashed border-qms-dark/70" style={{ left: 'min(' + row.limit + '%, calc(100% - 2px))' }} />}
             </>}
             {!known && <span className="absolute inset-0 flex items-center justify-center px-2 text-center text-[12px] text-qms-muted">Sin datos evaluables</span>}
           </span>
@@ -107,7 +110,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-qms-muted">
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#198754]" />A tiempo</span>
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#DE4041]" />Fuera de plazo</span>
-      <span className="flex items-center gap-1.5"><span className="h-3 border-r-2 border-dashed border-qms-dark/70" />Límite del plazo</span>
+      {data.rows.some(row => row.limit !== null) && <span className="flex items-center gap-1.5"><span className="h-3 border-r-2 border-dashed border-qms-dark/70" />Límite del plazo</span>}
     </div>
     <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-qms-border pt-3">
       <span className="flex min-w-0 items-center gap-1.5 text-xs text-qms-muted"><FileText aria-hidden="true" className="size-4 shrink-0" />{adjuntosLoading ? 'Consultando archivos…' : adjuntosError ? 'Archivos no disponibles' : archivos ? archivos + (archivos === 1 ? ' archivo' : ' archivos') : 'Sin archivos'}</span>

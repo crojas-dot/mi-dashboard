@@ -64,14 +64,13 @@ export function calcularGanttCierre(
   })
   const starts = selected.flatMap(r => r.start === null ? [] : [r.start])
   const ends = selected.flatMap(r => r.end === null ? [] : [r.end])
-  const limits = selected.flatMap(r => r.due === null ? [] : [r.due])
   const received = stamp(queja.fecha), closed = stamp(queja.fecha_cierre), approved = stamp(aprobacion)
   const actualStart = Number.isFinite(received) ? received : starts.length ? Math.min(...starts) : null
   const actualEnd = Number.isFinite(approved) ? approved : Number.isFinite(closed) ? closed : ends.length ? Math.max(...ends) : null
   const earliest = Math.min(...starts, actualStart ?? Infinity)
-  const latest = Math.max(...ends, ...limits, actualEnd ?? -Infinity)
-  // La cuadrícula comienza en medianoche civil y abarca también los límites,
-  // aunque el expediente haya concluido antes. Sin fin conocido no hay escala.
+  const latest = Math.max(...ends, actualEnd ?? -Infinity)
+  // El eje abarca únicamente la ejecución real, no el plazo futuro no utilizado.
+  // Los límites posteriores se conservan como fecha, sin dibujar una marca falsa.
   const midnight = (n: number) => Date.parse(civilDate(new Date(n)) + 'T00:00:00-06:00')
   const hasAxis = Number.isFinite(earliest) && Number.isFinite(latest) && latest >= earliest
   const origin = hasAxis ? midnight(earliest) : NaN
@@ -79,7 +78,7 @@ export function calcularGanttCierre(
   const pct = (n: number | null) => n === null || !Number.isFinite(origin) || !Number.isFinite(endAxis)
     ? 0 : Math.min(100, Math.max(0, (n - origin) / Math.max(1, endAxis - origin) * 100))
   return { actualStart, actualEnd, axisStart: hasAxis ? origin : null, axisEnd: hasAxis ? endAxis : null, rows: selected.map(r => ({ ...r,
-    offset: pct(r.start), width: Math.max(0, pct(r.end) - pct(r.start)), limit: pct(r.due),
+    offset: pct(r.start), width: Math.max(0, pct(r.end) - pct(r.start)), limit: r.due !== null && hasAxis && r.due >= origin && r.due < endAxis ? pct(r.due) : null,
   })) }
 }
 
