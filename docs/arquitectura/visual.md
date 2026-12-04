@@ -164,6 +164,17 @@ importado antes de modificar archivos similares de una etapa anterior.
   Revisión. Cada detalle permite recorrer Anterior/Siguiente desde el inicio
   del contenido. Resuelto y Finalizado concluyen aquí el trabajo del responsable
   y muestran la fecha registrada de aprobación de Calidad cuando existe.
+  El Gantt de cierre reutiliza las corridas de `useQuejaPlazos`, sin otra consulta:
+  la última corrida cerrada de cada etapa se evalúa solo si es configurada,
+  tiene transición pertinente y plazo verificable (ended_at <= expires_at).
+  Días hábiles/fracciones usan weekdays/holidays y zona CR del snapshot;
+  sin calendario no se inventa duración. Las barras CSS comparten escala
+  temporal, con ancho mínimo y marca de límite propia; histórico sin plazo
+  queda neutro. Cabecera «Tiempos del expediente», fechas civiles cortas,
+  leyenda y pie de archivos reales + «Ver resumen →». En ancho estrecho
+  etiqueta y duración encima del carril, sin scroll horizontal ni sombras.
+  Se abre el mismo modal de lectura document/mail con navegación anterior/
+  siguiente, textos y adjuntos reales; las filas abren el paso correspondiente.
   La lectura puntual por expediente y
   responsable utiliza la revisión más nueva para reflejar decisiones incluso
   cuando el expediente sale del filtro de la tabla.
@@ -214,9 +225,11 @@ importado antes de modificar archivos similares de una etapa anterior.
   «Revisar propuesta completa →». En Resuelto, la persona autorizada ve
   «Redactar y publicar respuesta →» para llegar al panel ampliado y seguir el
   flujo existente de correo/publicación (sin publicar directamente).
-  Resuelto/Finalizado muestran únicamente los pasos de
-  `QuejaCierreResumen`; No Procede solo Solicitud y No procedencia. La respuesta
-  al cliente sigue disponible en Resuelto. En Mis Quejas contraído, Resolución
+  En `/quejas`, Resuelto conserva las tres tarjetas de `QuejaCierreResumen` y
+  la respuesta al cliente; Finalizado muestra el Gantt de Recibido e Investigación,
+  No Procede únicamente Recibido. En `/mis-quejas`, Resuelto y Finalizado muestran
+  el mismo Gantt en Revisión de Calidad; pendiente/devuelta conserva las tarjetas
+  y No Procede sigue con Análisis como único paso. En Mis Quejas contraído, Resolución
   muestra el estado del borrador y su único botón azul abre el editor ampliado.
   Análisis y Revisión de Calidad muestran la lectura de la etapa elegida.
   Escape reduce el ampliado conservando el borrador. Desde el contraído devuelve
@@ -301,7 +314,7 @@ Detalle y evidencia visual: [patrones](../visual-patterns.md),
   - Finalizado / No Procede: «Expediente cerrado» →
     «Ver expediente de cierre completo».
   - Estados desconocidos o sin permiso: CTA de consulta, jamás un permiso
-    implícito de publicación. Mantener el ciclo real y las tarjetas de cierre;
+    implícito de publicación. Mantener el ciclo real y el resumen de cierre correspondiente;
     No Procede no debe inventar etapa de investigación ni aprobación.
 - **Responsable / `/mis-quejas`:** Sin borrador → «Redactar resolución»;
   borrador con fecha → «Borrador guardado»; cambios locales →
