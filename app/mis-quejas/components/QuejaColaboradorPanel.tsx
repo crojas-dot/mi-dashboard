@@ -362,7 +362,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
         </CaseSection>
   const ganttActivo = etapa === 'revision' && usaGanttCierre(estado, true)
   const lectura = cuerpoLectura && <div data-case-stage-readonly={historica ? true : undefined}
-    className={isExpanded && ganttActivo ? 'min-w-0' : isExpanded ? 'min-w-0 bg-qms-surface @min-[1100px]:mx-auto @min-[1100px]:w-full @min-[1100px]:max-w-[210mm] @min-[1100px]:min-h-[calc(100dvh-70px)] @min-[1100px]:border @min-[1100px]:border-qms-border @min-[1100px]:shadow-sm' : 'min-w-0 overflow-hidden rounded-card border border-qms-border bg-qms-surface'}>
+    className={isExpanded && ganttActivo ? 'flex min-w-0 flex-1 flex-col' : isExpanded ? 'min-w-0 bg-qms-surface @min-[1100px]:mx-auto @min-[1100px]:w-full @min-[1100px]:max-w-[210mm] @min-[1100px]:min-h-[calc(100dvh-70px)] @min-[1100px]:border @min-[1100px]:border-qms-border @min-[1100px]:shadow-sm' : 'min-w-0 overflow-hidden rounded-card border border-qms-border bg-qms-surface'}>
     {historica && <CaseReadOnlyHeader etapa={ciclo.etapas.find(paso => paso.id === etapa)?.label ?? etapa} onReturn={() => cambiarEtapa(ciclo.actual)} />}
     {cuerpoLectura}
   </div>
@@ -466,7 +466,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
           </div>}
           {editable && errorResolucion && <div data-case-resolution-error className="mt-3 min-w-0 border-t border-qms-border pt-2"><p role="alert" className="text-sm font-medium text-qms-danger">Incidencia en la resolución</p><details className="mt-1 min-w-0"><summary className="w-fit cursor-pointer text-xs font-medium text-qms-primary">Ver motivo</summary><p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-qms-muted [overflow-wrap:anywhere]">{errorResolucion}</p></details></div>}
         </section></div>}>
-        <div data-mis-quejas-reading-column={isExpanded && ganttActivo ? undefined : true} className={isExpanded && ganttActivo ? 'min-w-0 w-full' : `mx-auto min-h-[calc(100dvh-70px)] w-full min-w-0 max-w-[960px] bg-qms-background px-4 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:px-8 ${isExpanded && !editable ? '@min-[1100px]:pt-6' : ''}`}>
+        <div data-mis-quejas-reading-column={isExpanded && ganttActivo ? undefined : true} className={isExpanded && ganttActivo ? 'flex min-w-0 w-full flex-1 flex-col' : `mx-auto min-h-[calc(100dvh-70px)] w-full min-w-0 max-w-[960px] bg-qms-background px-4 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 lg:px-8 ${isExpanded && !editable ? '@min-[1100px]:pt-6' : ''}`}>
         {isExpanded && lectura}
         {isExpanded && avisoDevolucion && <div className="mt-5">{avisoDevolucion}</div>}
         {investigando && editorVisitado && <div data-resolution-shell hidden={etapa !== 'resolucion'} className="relative h-[clamp(420px,calc(100dvh-95px),820px)] min-w-0">
