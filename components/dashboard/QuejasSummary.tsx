@@ -61,10 +61,10 @@ function Procedure({ data }: { data: DashboardMetrics }) {
 }
 function Average({ data }: { data: DashboardMetrics }) {
   return <Card title="Tiempo promedio de respuesta" height={KPI_HEIGHT}>
-    <p className="mt-2 text-sm text-qms-muted">De recepción a aprobación de Calidad</p>
+    <p className="mt-2 text-sm text-qms-muted">Desde recepción hasta envío de respuesta</p>
     <p className="mt-4 text-3xl font-semibold leading-tight tabular-nums text-qms-dark">{duration(data.average)}</p>
     <div className="mt-3"><DurationBar average={data.average} target={18} label={duration(data.average) + ', plazo esperado 18 días hábiles'} /></div>
-    <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm text-qms-muted"><span>{data.durationTotal ? fmt.format(data.durationTotal) + ' casos resueltos' : 'Sin datos evaluables'}</span><span>Plazo esperado: 18 días</span></div>
+    <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm text-qms-muted"><span>{data.durationTotal ? fmt.format(data.durationTotal) + (data.durationTotal === 1 ? ' respuesta enviada' : ' respuestas enviadas') : 'Sin datos evaluables'}</span><span>Plazo esperado: 18 días</span></div>
   </Card>
 }
 function Active({ data }: { data: DashboardMetrics }) {
@@ -84,8 +84,8 @@ function Trend({ data, report = false }: { data: DashboardMetrics; report?: bool
   const active = data.monthly.find(m => m.month === focused)
   const max = Math.max(1, ...data.monthly.flatMap(m => [m.received, m.resolvedOnTime, m.resolvedLate]))
   const step = Math.max(1, Math.ceil(max / 3)), top = step * 3
-  const width = report ? 940 : 760, base = 218, plot = 180, left = 43, slot = (width - left - 10) / data.monthly.length
-  const bar = Math.min(report ? 36 : 23, slot * .23)
+  const width = report ? 940 : 620, base = 218, plot = 180, left = 43, slot = (width - left - 10) / data.monthly.length
+  const bar = Math.min(report ? 36 : 23, slot * .27)
   const labelSize = Math.min(12, Math.max(8, (bar + 2) / Math.max(1, String(max).length) / .62))
   const label = (month: string) => monthFmt.format(new Date(month + '-01T00:00:00Z')).replace('.', '')
   return <Card title="Tendencia mensual" height={MAIN_HEIGHT}>
