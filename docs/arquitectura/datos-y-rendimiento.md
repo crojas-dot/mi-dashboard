@@ -195,9 +195,10 @@ intención, TTL 60 s. El hook solo está enabled cuando Quejas es activa y tiene
 permiso de lectura. Realtime Quejas invalida el prefijo ejecutivo solo en esa
 pestaña; la caché sigue aislada por el QueryProvider. Cero consultas a módulos
 parciales. Paginación estable de 500 filas y lotes de IDs de 100; proyección
-mínima, sin PII ni textos de expedientes. Se incorpora el snapshot de regla y calendario de las corridas para calcular días hábiles sin consultas nuevas. Se consultan
-cohorte de ingreso, eventos observados de resolución, ejecuciones concluidas
-y existencia del año anterior; según los eventos, lecturas adicionales de
+mínima, sin PII ni textos de expedientes. Se incorpora el snapshot de regla y calendario de las corridas para calcular días hábiles sin lecturas adicionales del calendario. Se consultan
+cohorte de ingreso, eventos observados de resolución, ejecuciones concluidas,
+correos finales enviados (solo id, queja_id, tipo, status, created_at, sent_at)
+y existencia del año anterior; según eventos y correos, lecturas adicionales de
 casos antiguos y sus ejecuciones para completar denominadores. Cada página
 pasa AbortSignal y no reutiliza resultados de otro período. No prometer un
 número fijo de requests ni escalabilidad sin medición; si crece el volumen,
