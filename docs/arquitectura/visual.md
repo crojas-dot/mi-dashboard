@@ -174,7 +174,11 @@ importado antes de modificar archivos similares de una etapa anterior.
   La cabecera agrupa meses y muestra únicamente números de día; en escritorio
   se muestran días consecutivos cuando caben. Las tres densidades de columnas
   (hasta 4/10/26) agrupan períodos contiguos
-  sin cambiar la escala temporal común. Barras rectangulares verde/rojo con
+  sin cambiar la escala temporal común. El calendario cubre solo el período
+  real de ejecución; un mes posterior aparece únicamente si el expediente
+  realmente lo alcanza. Si un vencimiento queda fuera del eje, se conserva
+  su fecha como texto de la fila, sin forzar otro mes ni falsear su marca.
+  Barras rectangulares verde/rojo con
   ancho mínimo y marca punteada propia; histórico sin plazo queda neutro.
   Cabecera «Tiempos del expediente», fechas civiles cortas, leyenda y pie
   de archivos reales + «Ver resumen →». En ancho estrecho las etapas
