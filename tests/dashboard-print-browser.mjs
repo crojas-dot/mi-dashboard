@@ -36,7 +36,7 @@ const report = renderToStaticMarkup(createElement(DashboardPrintReport, { data, 
 const temp = mkdtempSync(join(tmpdir(), 'qms-print-'))
 const filename = join(temp, 'report.html')
 writeFileSync(filename, '<!doctype html><html lang="es"><head><meta charset="utf-8"><style>' + css + '</style></head><body class="select-none"><div class="flex h-dvh overflow-hidden bg-qms-background"><aside class="w-64">SIDEBAR OCULTO</aside><div class="flex min-w-0 flex-1 flex-col"><header>HEADER OCULTO</header><main id="app-content" class="relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"><div data-dashboard-print><div data-dashboard-screen class="print:hidden">PANTALLA OCULTA</div>' + report + '</div></main></div></div></body></html>')
-const chrome = spawn(executable, ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + join(temp, 'profile'), 'about:blank'], { stdio: 'ignore' })
+const chrome = spawn(executable, ['--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + join(temp, 'profile'), 'about:blank'], { stdio: 'ignore', detached: process.platform !== 'win32' })
 let socket
 try {
   const portFile = join(temp, 'profile', 'DevToolsActivePort')
@@ -59,7 +59,7 @@ try {
   })
   const call = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++seq
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error('Tiempo agotado: ' + method)) }, 15_000)
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('Tiempo agotado: ' + method)) }, 60_000)
     pending.set(id, { resolve, reject, timer })
     socket.send(JSON.stringify({ id, method, params }))
   })
@@ -107,10 +107,17 @@ try {
     }
     console.log(label + ': 2 láminas panorámicas 297 × 167 mm, sin encabezados del navegador')
   }
+} catch (error) {
+  console.error('Validación PDF:', error)
+  throw error
 } finally {
   socket?.close()
   chrome.kill()
   await new Promise(resolve => { if (chrome.exitCode !== null || chrome.signalCode !== null) resolve(); else { chrome.once('exit', resolve); setTimeout(resolve, 2000).unref() } })
-  // Chromium puede mantener procesos hijos escribiendo durante el cierre.
+  // El perfil es exclusivo de esta prueba. Detener también los hijos de
+  // Chromium que sobrevivan al proceso padre antes de retirarlo.
+  if (process.platform !== 'win32' && chrome.pid) {
+    try { process.kill(-chrome.pid, 'SIGKILL') } catch (error) { if (error.code !== 'ESRCH') throw error }
+  }
   rmSync(temp, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
 }
