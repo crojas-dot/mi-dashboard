@@ -104,3 +104,22 @@ test('meses agrupados sin cruzar su límite y días consecutivos cuando hay espa
   assert.equal(historical.months.length, 4)
   assert.equal(historical.columns.at(-1).end + 1, Date.parse('2028-01-01T00:00:00-06:00'))
 })
+
+
+test('el calendario termina en el período real y no añade un mes por un vencimiento futuro', () => {
+  const received = '2026-11-27T14:00:00Z'
+  const completed = '2026-11-30T20:00:00Z'
+  const a = run('a', 'evaluation', received, '2026-11-30T16:00:00Z', '2026-12-02T23:00:00Z', 'En Investigación')
+  const b = run('b', 'investigation', a.ended_at, completed, '2026-12-21T23:00:00Z', 'Resuelto')
+  const closed = { estado: 'Finalizado', fecha: received, fecha_cierre: completed }
+  const data = calcularGanttCierre(closed, [a, b])
+  assert.equal(data.axisEnd, Date.parse('2026-12-01T00:00:00-06:00'))
+  assert.equal(columnasGantt(data.axisStart, data.axisEnd, 26).months.length, 1)
+  assert.equal(columnasGantt(data.axisStart, data.axisEnd, 26).columns.length, 4)
+  assert.ok(data.rows.every(row => row.status === 'ontime' && row.limit === null))
+  assert.equal(data.rows[1].due, Date.parse(b.expires_at))
+  const crossing = calcularGanttCierre({ ...closed, fecha_cierre: '2026-12-03T19:00:00Z' }, [a, { ...b, ended_at: '2026-12-03T18:00:00Z' }])
+  assert.equal(columnasGantt(crossing.axisStart, crossing.axisEnd, 26).months.length, 2)
+  assert.notEqual(crossing.rows[0].limit, null)
+  assert.equal(crossing.rows[1].limit, null)
+})
