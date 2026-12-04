@@ -57,22 +57,26 @@ Calidad a investigación, vuelve a abrir Análisis.
   visibles en ese año. No mezclar históricos con el año vigente.
 - Cohorte de ingresos del período: volumen mensual recibido, distribución
   de su estado actual, activos (Recibido, Investigación, Revisión GC, Resuelto).
-  El dashboard presenta «Admisibles» y «No admisibles» con las decisiones de esa
+  El dashboard presenta «proceden» y «no proceden» con las decisiones de esa
   cohorte. Excluye Recibido, Felicitación y tipo ausente, y acepta solo estados
-  decisorios conocidos. Top 5 usa `area_afectada` no vacía de los admisibles.
+  decisorios conocidos. Top 5 usa `area_afectada` no vacía de las que proceden.
 - Resolución: eventos observados `qms_case_events.kind='resolved'`, por mes
   de resolución (incluye ingresos de otros períodos). Vincular la ejecución
   de investigación más reciente terminada antes del evento, configurada,
   con fecha límite persistida y resultado válido. No acreditar dos eventos
   con la misma ejecución. Comparar instante de resolución contra expires_at.
-  Sin ejecución verificable se excluye del denominador y se indica cobertura;
+  Sin ejecución verificable se excluye del denominador;
   no comparar fecha_cierre con fecha_sla ni reconstruir SLA.
-- Promedio: días calendario transcurridos desde recepción hasta cada resolución
-  observada del período, incluida una eventual reapertura; no afirmar días
-  hábiles. Cumplimiento por etapa: ejecuciones configuradas terminadas en el
-  período por transición válida, comparar ended_at con expires_at. Meta visual
-  90 % y duración nominal 3/15 días, sin alterar el calendario versionado.
-  Ausencia de denominador muestra «— / Sin datos evaluables», no 0 %.
+- Promedio de respuesta: días hábiles reales entre recepción y aprobación
+  observada de Calidad, con calendario de la ejecución vinculada y sin
+  reutilizarla. Sin calendario verificable se excluye del promedio. Promedio
+  por etapa: ejecuciones configuradas terminadas en el período, duración hábil
+  del snapshot y cumplimiento ended_at <= expires_at. Se redondea la
+  presentación a enteros, sin alterar el cálculo ni el plazo nominal.
+  Referencia visual del ciclo: 18 días hábiles. Ausencia de denominador
+  muestra «— / Sin datos evaluables», no 0%. Activos usan el filtro de la
+  bandeja: al día, vencidos o sin plazo conocido; Resuelto se presenta
+  como «Por publicar», sin plazo operativo pendiente.
 - Las lecturas usan qms_quejas (security_invoker), qms_case_events y
   qms_stage_runs con SELECT/RLS del usuario real y permiso de Quejas.
   RPC obtener_estadisticas_quejas sin cambios para consumidores existentes;
