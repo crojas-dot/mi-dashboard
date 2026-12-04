@@ -81,3 +81,26 @@ test('duración redondeada a uno conserva concordancia singular y explicita apro
   assert.equal(formatoDuracionGantt(1.01), '≈ 1 día hábil')
   assert.equal(formatoDuracionGantt(.5), '< 1 día hábil')
 })
+
+
+test('meses agrupados sin cruzar su límite y días consecutivos cuando hay espacio', () => {
+  const start = Date.parse('2026-11-27T00:00:00-06:00')
+  const end = Date.parse('2026-12-22T00:00:00-06:00')
+  const full = columnasGantt(start, end, 26)
+  assert.equal(full.columns.length, 25)
+  assert.equal(full.months.length, 2)
+  assert.equal(full.months[0].count, 4)
+  assert.equal(full.months[1].count, 21)
+  assert.ok(full.columns.every(c => c.weight === 1))
+  for (const max of [4, 10]) {
+    const narrow = columnasGantt(start, end, max)
+    assert.equal(narrow.columns.length, max)
+    assert.equal(narrow.months.length, 2)
+    assert.equal(narrow.columns.reduce((sum, c) => sum + c.weight, 0), 25)
+    assert.ok(narrow.columns.some(c => c.start === Date.parse('2026-12-01T00:00:00-06:00')))
+    for (let i = 1; i < narrow.columns.length; i++) assert.equal(narrow.columns[i].start, narrow.columns[i - 1].end + 1)
+  }
+  const historical = columnasGantt(start, Date.parse('2028-01-01T00:00:00-06:00'), 4)
+  assert.equal(historical.months.length, 4)
+  assert.equal(historical.columns.at(-1).end + 1, Date.parse('2028-01-01T00:00:00-06:00'))
+})
