@@ -1,0 +1,84 @@
+import type { QuejaPlazoRun } from '@/lib/queries/useQuejaSeguimiento'
+import { civilDate } from '@/lib/utils/dashboardQuejas'
+import { esFechaCalendarioQms } from '@/lib/utils/qmsCalendar'
+
+const DAY = 86_400_000
+const obj = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+const stamp = (value?: string | null) => value ? Date.parse(value) : NaN
+const stages = [
+  { id: 'quejas.evaluation', label: 'Recibido' },
+  { id: 'quejas.investigation', label: 'Investigación' },
+] as const
+
+export function usaGanttCierre(estado: string, responsable: boolean) {
+  return responsable ? estado === 'Resuelto' || estado === 'Finalizado'
+    : estado === 'Finalizado' || estado === 'No Procede'
+}
+
+// El calendario QMS registra días civiles laborables, no horarios de oficina.
+// Una fracción representa la porción real del día civil hábil transcurrida.
+export function diasHabilesTranscurridos(start: number, end: number, snapshot: unknown): number | null {
+  const calendar = obj(obj(snapshot).calendar)
+  const weekdays = calendar.weekdays
+  const holidays = Array.isArray(calendar.holidays) ? calendar.holidays.map(h => obj(h).date) : null
+  if (!Array.isArray(weekdays) || !weekdays.length || !weekdays.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
+    || new Set(weekdays).size !== weekdays.length || !holidays || !holidays.every(esFechaCalendarioQms)
+    || calendar.timezone !== 'America/Costa_Rica' || !Number.isFinite(start) || !Number.isFinite(end)
+    || end < start || end - start > 3660 * DAY) return null
+  const excluded = new Set(holidays)
+  // Costa Rica mantiene UTC-06:00; cada medianoche civil es 06:00 UTC.
+  let midnight = Date.parse(civilDate(new Date(start)) + 'T00:00:00-06:00')
+  let total = 0
+  for (; midnight < end; midnight += DAY) {
+    const date = new Date(midnight - 6 * 3600000)
+    if (weekdays.includes(date.getUTCDay() || 7) && !excluded.has(date.toISOString().slice(0, 10))) {
+      total += Math.max(0, Math.min(end, midnight + DAY) - Math.max(start, midnight)) / DAY
+    }
+  }
+  return total
+}
+
+export function calcularGanttCierre(
+  queja: { estado: string; fecha: string; fecha_cierre?: string | null },
+  runs: readonly QuejaPlazoRun[],
+  aprobacion?: string | null,
+) {
+  const selected = stages.slice(0, queja.estado === 'No Procede' ? 1 : 2).map(stage => {
+    // Igual que el tablero: primero localizar la última corrida cerrada pertinente,
+    // luego validar su procedencia y transición. No sustituirla por una anterior favorable.
+    const run = runs.filter(r => r.stage_id === stage.id && Number.isFinite(stamp(r.ended_at)))
+      .sort((a, b) => stamp(b.started_at) - stamp(a.started_at) || a.id.localeCompare(b.id))[0]
+    const start = stamp(run?.started_at), end = stamp(run?.ended_at), due = stamp(run?.expires_at)
+    const rule = obj(obj(run?.snapshot).rule)
+    const nominal = rule.day_type === 'business_days' && typeof rule.duration === 'number'
+      && Number.isInteger(rule.duration) && rule.duration > 0 ? rule.duration : null
+    const validEvent = stage.id === 'quejas.evaluation'
+      ? run?.end_event === (queja.estado === 'No Procede' ? 'No Procede' : 'En Investigación')
+      : run?.end_event === 'Resuelto' || run?.end_event === 'Pendiente de Revisión GC'
+    const valid = run?.provenance === 'configured' && validEvent && Number.isFinite(start)
+      && Number.isFinite(end) && Number.isFinite(due) && end >= start && due >= start
+    const elapsed = valid ? diasHabilesTranscurridos(start, end, run.snapshot) : null
+    return { ...stage, nominal, elapsed, status: !valid ? 'unknown' as const : end <= due ? 'ontime' as const : 'late' as const,
+      start: valid ? start : null, end: valid ? end : null, due: valid ? due : null }
+  })
+  const starts = selected.flatMap(r => r.start === null ? [] : [r.start])
+  const ends = selected.flatMap(r => r.end === null ? [] : [r.end])
+  const limits = selected.flatMap(r => r.due === null ? [] : [r.due])
+  const received = stamp(queja.fecha), closed = stamp(queja.fecha_cierre), approved = stamp(aprobacion)
+  const actualStart = Number.isFinite(received) ? received : starts.length ? Math.min(...starts) : null
+  const actualEnd = Number.isFinite(approved) ? approved : Number.isFinite(closed) ? closed : ends.length ? Math.max(...ends) : null
+  const origin = Math.min(...starts, actualStart ?? Infinity)
+  const endAxis = Math.max(...ends, ...limits, actualEnd ?? -Infinity)
+  const pct = (n: number | null) => n === null || !Number.isFinite(origin) || !Number.isFinite(endAxis)
+    ? 0 : Math.min(100, Math.max(0, (n - origin) / Math.max(1, endAxis - origin) * 100))
+  return { actualStart, actualEnd, rows: selected.map(r => ({ ...r,
+    offset: pct(r.start), width: Math.max(0, pct(r.end) - pct(r.start)), limit: pct(r.due),
+  })) }
+}
+
+export function formatoDuracionGantt(days: number | null) {
+  if (days === null) return 'Sin datos evaluables'
+  if (days < 1) return '< 1 día hábil'
+  return new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(days) + (days === 1 ? ' día hábil' : ' días hábiles')
+}
