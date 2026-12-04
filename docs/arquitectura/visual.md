@@ -168,21 +168,22 @@ importado antes de modificar archivos similares de una etapa anterior.
   la última corrida cerrada de cada etapa se evalúa solo si es configurada,
   tiene transición pertinente y plazo verificable (ended_at <= expires_at).
   Días hábiles/fracciones usan weekdays/holidays y zona CR del snapshot;
-  sin calendario no se inventa duración. Cuadrícula Gantt CSS con etapas a
-  la izquierda (plazo nominal, duración, estado y fechas reales), calendario
-  de ejecución en cabecera azul suave y celdas alineadas de días civiles.
-  La cabecera agrupa meses y muestra únicamente números de día; en escritorio
-  se muestran días consecutivos cuando caben. Las tres densidades de columnas
-  (hasta 4/10/26) agrupan períodos contiguos
-  sin cambiar la escala temporal común. El calendario cubre solo el período
-  real de ejecución; un mes posterior aparece únicamente si el expediente
-  realmente lo alcanza. Si un vencimiento queda fuera del eje, se conserva
-  su fecha como texto de la fila, sin forzar otro mes ni falsear su marca.
-  Barras rectangulares verde/rojo con
-  ancho mínimo y marca punteada propia; histórico sin plazo queda neutro.
-  Cabecera «Tiempos del expediente», fechas civiles cortas, leyenda y pie
-  de archivos reales + «Ver resumen →». En ancho estrecho las etapas
-  permanecen a la izquierda, con menos columnas, sin scroll horizontal ni sombras.
+  sin calendario no se inventa duración ni horizonte. El eje inicia en la
+  recepción civil y contiene como mínimo 3 días hábiles para No Procede,
+  18 (3 + 15) para dos etapas, calculados desde el día siguiente como qms_due
+  y con las versiones persistidas de calendario. Incluye días naturales,
+  fines de semana/feriados sombreados; se extiende al cierre o límite real
+  posterior cuando corresponde. El horizonte es visual, no recalcula SLA.
+  Cabecera de dos niveles: mes completo y número del día; hasta 35 días
+  columnas diarias de mínimo 22 px, luego semanas por mes. La escala conserva
+  los días dentro de cada semana. Scroll horizontal localizado solo cuando
+  falta ancho; Etapas fija a la izquierda, sin scroll-smooth. Cada barra
+  de altura uniforme ocupa todas las celdas civiles entre inicio y fin,
+  inclusive; la marca punteada del vencimiento real queda en su propia fila.
+  Tres líneas: nombre, duración/estado (Mismo día, A tiempo, Vencida),
+  plazo nominal. Sin notas técnicas ni fechas duplicadas. Históricos sin
+  registro quedan neutros. Cabecera con rango legible, leyenda y pie
+  de archivos reales + «Ver resumen →».
   En las vistas ampliadas con Gantt, el workspace utiliza una superficie de resumen
   horizontal de ancho y altura útiles completos, con filas flexibles y el pie
   al final, sin espacio exterior desperdiciado, con padding simétrico de 24 px en escritorio; no aplica A4, máximo de 960 px,
