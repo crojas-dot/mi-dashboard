@@ -94,3 +94,34 @@ export function parseQmsCalendar(value: unknown): QmsCalendar {
     timezone: row.timezone, created_at: row.created_at,
   }
 }
+
+const DAY = 86_400_000
+type Calendar = { weekdays: number[]; holidays: Set<string> }
+const midnight = (n: number) => Math.floor((n - 6 * 3600000) / DAY) * DAY + 6 * 3600000
+
+export function calendarFrom(snapshot: unknown): Calendar | null {
+  const calendar = obj(obj(snapshot).calendar)
+  const weekdays = calendar.weekdays
+  const holidays = Array.isArray(calendar.holidays) ? calendar.holidays.map(h => obj(h).date) : null
+  if (!Array.isArray(weekdays) || !weekdays.length || !weekdays.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
+    || new Set(weekdays).size !== weekdays.length || !holidays || !holidays.every(esFechaCalendarioQms)
+    || calendar.timezone !== 'America/Costa_Rica') return null
+  return { weekdays, holidays: new Set(holidays) }
+}
+
+export function isWorkingDay(day: number, calendar: Calendar) {
+  const local = new Date(day - 6 * 3600000)
+  return calendar.weekdays.includes(local.getUTCDay() || 7) && !calendar.holidays.has(local.toISOString().slice(0, 10))
+}
+
+// El calendario QMS registra días civiles laborables, no horarios de oficina.
+export function diasHabilesTranscurridos(start: number, end: number, snapshot: unknown): number | null {
+  const calendar = calendarFrom(snapshot)
+  if (!calendar || !Number.isFinite(start) || !Number.isFinite(end) || end < start || end - start > 3660 * DAY) return null
+  let total = 0
+  for (let day = midnight(start); day < end; day += DAY) {
+    if (isWorkingDay(day, calendar)) total += Math.max(0, Math.min(end, day + DAY) - Math.max(start, day)) / DAY
+  }
+  return total
+}
+
