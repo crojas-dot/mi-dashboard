@@ -57,23 +57,28 @@ Calidad a investigación, vuelve a abrir Análisis.
   visibles en ese año. No mezclar históricos con el año vigente.
 - Cohorte de ingresos del período: volumen mensual recibido, distribución
   de su estado actual, activos (Recibido, Investigación, Revisión GC, Resuelto).
-  El dashboard presenta «Admisibles» y «No admisibles» con las decisiones de esa
+  El dashboard presenta cuántas solicitudes proceden y cuántas no proceden en esa
   cohorte. Excluye Recibido, Felicitación y tipo ausente, y acepta solo estados
-  decisorios conocidos. Top 5 usa `area_afectada` no vacía de los admisibles.
+  decisorios conocidos. Top 5 usa `area_afectada` no vacía de las solicitudes que proceden.
 - Resolución: eventos observados `qms_case_events.kind='resolved'`, por mes
   de resolución (incluye ingresos de otros períodos). Vincular la ejecución
   de investigación más reciente terminada antes del evento, configurada,
   con fecha límite persistida y resultado válido. No acreditar dos eventos
   con la misma ejecución. Comparar instante de resolución contra expires_at.
-  Sin ejecución verificable se excluye del denominador y se indica cobertura;
-  no comparar fecha_cierre con fecha_sla ni reconstruir SLA.
-- Promedio: días calendario transcurridos desde recepción hasta cada resolución
-  observada del período, incluida una eventual reapertura; no afirmar días
-  hábiles. Cumplimiento por etapa: ejecuciones configuradas terminadas en el
-  período por transición válida, comparar ended_at con expires_at. Meta visual
-  90 % y duración nominal 3/15 días, sin alterar el calendario versionado.
-  Ausencia de denominador muestra «— / Sin datos evaluables», no 0 %.
-- Las lecturas usan qms_quejas (security_invoker), qms_case_events y
+  La tendencia muestra las resoluciones a tiempo y vencidas del mes del evento.
+  Las resoluciones sin ejecución verificable quedan fuera de los denominadores.
+- El promedio de respuesta pasa de días calendario a días hábiles reales de la
+  recepción a cada aprobación observada y vinculada. Se usa la semana laboral,
+  los feriados y la zona de Costa Rica del calendario persistido de esa ejecución.
+  Los tiempos por etapa promedian las fracciones hábiles de las corridas configuradas
+  terminadas en el período. El cumplimiento individual compara ended_at con expires_at.
+  Si conviven reglas históricas diferentes, la barra compara la duración media con
+  la media de los plazos nominales de las mismas corridas. La interfaz redondea
+  después del cálculo y muestra «—» cuando falta un denominador.
+- El tablero pasa de cuatro a tres KPI: procedencia, tiempo de respuesta y activos.
+  La banda de activos agrupa las cuatro etapas de la bandeja; «vencidos» conserva el
+  filtro civil de casos pendientes y «al día» reúne los demás activos del período.
+- Las lecturas usan qms_quejas_bandeja, qms_quejas (security_invoker), qms_case_events y
   qms_stage_runs con SELECT/RLS del usuario real y permiso de Quejas.
   RPC obtener_estadisticas_quejas sin cambios para consumidores existentes;
   su SLA legacy no se utiliza para el tablero. Sin cambios de DB.

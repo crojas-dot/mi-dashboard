@@ -11,7 +11,8 @@ const { dashboardPeriod, summarizeDashboard } = model
 const now = new Date('2026-11-24T17:00:00Z')
 const period = dashboardPeriod('year', now)
 const caseRow = (id, fecha, estado, tipo = 'Queja', area_afectada = 'Área A') => ({ id, fecha, estado, tipo, area_afectada })
-const run = (id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance = 'configured') => ({ id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance })
+const calendar = { weekdays: [1, 2, 3, 4, 5], timezone: 'America/Costa_Rica', holidays: [] }
+const run = (id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance = 'configured') => ({ id, case_id, stage_id, started_at, expires_at, ended_at, end_event, provenance, calendar, nominal: stage_id.endsWith('evaluation') ? 3 : 15, day_type: 'business_days' })
 const cases = [
   caseRow('a', '2026-01-02T12:00:00Z', 'Finalizado'),
   caseRow('b', '2026-11-02T12:00:00Z', 'No Procede'),
@@ -51,10 +52,10 @@ test('agregación usa plazos persistidos, excluye felicitaciones y pendientes de
   assert.equal(data.resolution.good, 1)
   assert.equal(data.resolution.total, 2)
   assert.equal(data.observed, 3)
-  assert.equal(data.durationTotal, 3)
+  assert.equal(data.durationTotal, 2)
   assert.equal(data.monthly[0].received, 1)
   assert.equal(data.monthly[0].resolvedOnTime, 1)
-  assert.equal(data.monthly[0].resolvedEvaluable, 2)
+  assert.equal(data.monthly[0].resolvedLate, 1)
   assert.equal(data.evaluation.good, 1)
   assert.equal(data.investigation.total, 2)
   assert.equal(data.investigation.good, 1)
@@ -73,18 +74,49 @@ test('no inventa cumplimiento ni duraciones sin datos y no reutiliza una investi
   const repeat = summarizeDashboard(period, cases, [...events, { id: 10, case_id: 'a', occurred_at: '2026-01-14T12:00:00Z' }], runs)
   assert.equal(repeat.resolution.total, 2)
   assert.equal(repeat.resolution.good, 1)
+  assert.equal(repeat.durationTotal, 2)
 })
 
-test('el dashboard presenta las decisiones de la cohorte como admisibles y no admisibles', () => {
-  const { default: QuejasSummary } = loadModule('components/dashboard/QuejasSummary.tsx')
+test('presenta siete tarjetas, porcentajes enteros y plazos legibles también en el informe', () => {
+  const { default: Summary, DashboardPrintReport } = loadModule('components/dashboard/QuejasSummary.tsx')
   const data = summarizeDashboard(period, cases, events, runs)
-  const html = renderToStaticMarkup(createElement(QuejasSummary, { data }))
-  assert.match(html, /Solicitudes admisibles/)
-  assert.match(html, /2 admisibles · 1 no admisibles/)
-  assert.match(html, /1 fuera de plazo/)
-  assert.match(html, /pendientes vencidos/)
-  assert.match(html, /Análisis · 3 días/)
-  assert.match(html, /Investigación · 15 días/)
+  for (const View of [Summary, DashboardPrintReport]) {
+    const html = renderToStaticMarkup(createElement(View, { data, period: '2026', generated: '' }))
+    assert.equal((html.match(/<h2/g) || []).length, 7)
+    for (const label of ['Procedencia de solicitudes','67%','33%', 'Tiempo promedio de respuesta','Expedientes activos','Por publicar','Tendencia mensual','Vencidas','Distribución por estado','Top áreas afectadas','Tiempo promedio por etapa']) assert.ok(html.includes(label), label)
+    assert.doesNotMatch(html, /admisibles|Meta 90|días calendario|Cumplimiento de plazos|fuera de plazo/i)
+    const empty = renderToStaticMarkup(createElement(View, { data: summarizeDashboard(period, [], [], []), period: '2026', generated: '' }))
+    assert.match(empty, /Sin datos evaluables/)
+    assert.doesNotMatch(empty.replace(/<[^>]+>/g, ''), /0%|0 días/)
+  }
+})
+
+test('días hábiles de recepción y etapas usan el calendario de la corrida y los instantes civiles CR', () => {
+  const fecha = '2026-11-27T06:00:00Z' // viernes a medianoche
+  const ended = '2026-12-02T18:00:00Z' // miércoles al mediodía, con el lunes feriado
+  const p = dashboardPeriod('year', new Date(ended))
+  const caseItem = caseRow('a', fecha, 'Finalizado')
+  const observed = [{ id: 1, case_id: 'a', occurred_at: ended }]
+  const investigation = { ...run('i', 'a', 'quejas.investigation', fecha, ended, ended, 'Resuelto'),
+    nominal: 2, calendar: { ...calendar, holidays: [{ date: '2026-11-30' }] } }
+  const evaluation = { ...investigation, id: 'e', stage_id: 'quejas.evaluation', end_event: 'En Investigación', ended_at: '2026-11-28T05:00:00Z' }
+  const data = summarizeDashboard(p, [caseItem], observed, [evaluation, investigation])
+  assert.equal(data.average, 2.5)
+  assert.equal(data.investigation.average, 2.5)
+  assert.equal(data.investigation.limit, 2)
+  assert.equal(data.investigation.good, 1)
+  assert.equal(data.evaluation.average, 23 / 24)
+  const { default: Summary } = loadModule('components/dashboard/QuejasSummary.tsx')
+  const html = renderToStaticMarkup(createElement(Summary, { data }))
+  assert.match(html, /3 días hábiles/)
+  assert.match(html, /3 de 2 días hábiles/)
+  assert.match(html, /&lt; 1 día hábil de 2 días hábiles/)
+  assert.match(html, /background-color:var\(--color-qms-brand-red\)/)
+  const historical = summarizeDashboard(p, [caseItem], observed, [{ ...investigation, calendar: null }])
+  assert.equal(historical.average, null)
+  assert.equal(historical.durationTotal, 0)
+  assert.equal(historical.investigation.average, null)
+  assert.equal(historical.investigation.total, 1)
 })
 
 test('vencidos usa el mismo filtro civil de la bandeja y solo ingresos del período sin resolver', () => {
@@ -96,7 +128,10 @@ test('vencidos usa el mismo filtro civil de la bandeja y solo ingresos del perí
     {...caseRow('done', '2026-11-01T12:00:00Z', 'Resuelto'), plazo_filtro: 'vencidos'},
     {...caseRow('old', '2025-11-01T12:00:00Z', 'Recibido'), plazo_filtro: 'vencidos'},
   ]
-  assert.equal(summarizeDashboard(period, rows, [], []).overdue, 2)
+  const data = summarizeDashboard(period, rows, [], [])
+  assert.equal(data.overdue, 2)
+  assert.equal(data.current, 3)
+  assert.equal(data.current + data.overdue, data.active)
 })
 
 test('Análisis y Resolución son vistas vigentes durante investigación; revisión devuelta es histórica', () => {
@@ -145,6 +180,7 @@ test('precarga y vista comparten período y AbortSignal; pestaña inactiva no co
     assert.equal(h.requests.length, 4)
     assert.deepEqual([...new Set(h.requests.map(x => x.table))].sort(), ['qms_case_events','qms_quejas','qms_quejas_bandeja','qms_stage_runs'])
     assert.ok(h.requests.every(x => !x.params.get('select')?.includes('cliente_nombre')))
+    assert.match(h.requests.find(r => r.table === 'qms_stage_runs').params.get('select'), /calendar:snapshot->calendar/)
     const realPeriod = dashboardPeriod('year')
     h.api.useDashboardQuejas(realPeriod, true)
     const observer = new QueryObserver(h.client, h.options.at(-1))

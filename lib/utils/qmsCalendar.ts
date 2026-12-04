@@ -94,3 +94,30 @@ export function parseQmsCalendar(value: unknown): QmsCalendar {
     timezone: row.timezone, created_at: row.created_at,
   }
 }
+
+/** Días civiles laborables completos y parciales según el calendario guardado en Costa Rica. */
+export function diasHabilesTranscurridos(start: number, end: number, value: unknown): number | null {
+  if (!value || typeof value !== 'object' || !Number.isFinite(start) || !Number.isFinite(end) || end < start) return null
+  const { weekdays, holidays, timezone } = value as Partial<QmsCalendar>
+  if (!validWeekdays(weekdays) || timezone !== 'America/Costa_Rica' || !Array.isArray(holidays)
+    || !holidays.every(h => esFechaCalendarioQms(h?.date))) return null
+  const day = 86_400_000
+  // La medianoche civil de Costa Rica corresponde a las 06:00 UTC.
+  const offset = 6 * 3_600_000
+  const first = Math.floor((start - offset) / day)
+  const last = Math.floor((end - offset) / day)
+  const working = (index: number) => weekdays.includes(((index + 3) % 7 + 7) % 7 + 1)
+  const fraction = (index: number) => (Math.min(end, (index + 1) * day + offset) - Math.max(start, index * day + offset)) / day
+  // Contar semanas completas evita recorrer años por cada expediente histórico.
+  const length = last - first + 1
+  let total = Math.floor(length / 7) * weekdays.length
+  for (let i = 0; i < length % 7; i++) if (working(first + i)) total++
+  if (working(first)) total -= 1 - fraction(first)
+  if (last !== first && working(last)) total -= 1 - fraction(last)
+  for (const date of new Set(holidays.map(h => h.date))) {
+    const index = Date.parse(date + 'T00:00:00Z') / day
+    if (index >= first && index <= last && working(index)) total -= fraction(index)
+  }
+  // Redondear a milisegundos evita que un día completo se vea como una fracción.
+  return Math.max(0, Math.round(total * day) / day)
+}

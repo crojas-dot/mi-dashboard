@@ -139,12 +139,12 @@ export function useActividadReciente() {
 
 const PAGE_SIZE = 500
 const CASE_COLUMNS = 'id,fecha,tipo,categoria,estado,area_afectada'
-const RUN_COLUMNS = 'id,case_id,stage_id,started_at,expires_at,ended_at,end_event,provenance'
+const RUN_COLUMNS = 'id,case_id,stage_id,started_at,expires_at,ended_at,end_event,provenance,calendar:snapshot->calendar,nominal:snapshot->rule->duration,day_type:snapshot->rule->>day_type'
 const STAGE_IDS = ['quejas.evaluation', 'quejas.investigation']
 export const dashboardQuejasKey = [...queryKeys.dashboard, 'quejas-ejecutivo'] as const
 
 // Paginación estable y proyección mínima: no se descargan contactos, descripciones,
-// informes ni snapshots. Todas las lecturas usan el mismo cliente autenticado/RLS.
+// informes ni snapshots completos. Todas las lecturas usan el mismo cliente autenticado/RLS.
 async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>, signal: AbortSignal): Promise<T[]> {
   const result: T[] = []
   for (let from = 0; ; from += PAGE_SIZE) {

@@ -487,24 +487,16 @@ ISO de API/DB, orden, plazos y reglas de negocio.
 
 - Cabecera «Dashboard · Indicadores del SGC», pestañas horizontales accesibles
   (Quejas activa por defecto), selector de período e Imprimir / PDF discretos.
-  Solo Quejas dibuja ocho tarjetas; las demás muestran preparación sin datos.
-- Fondo #F4F7F6, Inter heredada, tarjeta blanca con borde fino uniforme y sin
-  bordes laterales destacados. Azul #024796, verde QMS #198754, ámbar y gris.
-- Tres filas con escala legible del Dashboard anterior: 4 KPIs de altura mínima
-  184px (altura mínima, sin recortar contenido); tendencia y dona de 350px (65/35 cuando el espacio útil lo permite);
-  áreas y cumplimiento por etapa de 270px. Títulos de 18px, texto secundario
-  de 14px, valores principales de 36px, anillos KPI de 88–116px y dona de 200px. En los KPI de proporción y tiempo,
-  texto a la izquierda y SVG a la derecha en una sola fila; conteos breves
-  con buen contraste.
-  Paddings de 20px en escritorio. Cuatro KPIs desde 1120px de ancho del contenido,
-  dos en pantallas intermedias; permitir scroll vertical antes que miniaturizar.
-- SVG puro: anillos delgados, puntas redondeadas, barras segmentadas,
-  etiquetas cortas, leyenda y tooltip de tendencia por hover/foco; sin Chart.js
-  ni Recharts. Valores positivos encima de cada barra, sin mostrar ceros
-  ni inventar datos; leyenda de dona con cantidad y porcentaje. Meta 90%
-  rotulada sobre su marca vertical en la primera barra de etapas; los
-  conteos se expresan como «X de Y a tiempo». La meta es solo referencia;
-  no sustituye denominadores reales. Sin notas repetidas bajo tendencia.
+  Quejas presenta siete tarjetas. El resto de módulos conserva su vista en preparación.
+- La fila superior pasa de cuatro a tres KPI de igual ancho: procedencia de
+  solicitudes con barra azul y gris, tiempo promedio de respuesta frente a 18 días
+  hábiles y expedientes activos con sus cuatro estados. «Por publicar» representa
+  Resuelto. La interfaz muestra enteros y conserva las fracciones para evaluar el plazo.
+- La segunda fila dedica 65 % a la tendencia mensual de recibidas, a tiempo y
+  vencidas, y 35 % a la dona de estados. La tercera divide el ancho entre las
+  cinco áreas con más solicitudes que proceden y los tiempos promedio por etapa.
+  Las barras de tendencia muestran cantidades positivas y permiten consultar
+  cada mes con el puntero o el teclado. Verde indica a tiempo y rojo indica vencimiento.
 - DashboardLoading comparte grillas, tarjetas y alturas con QuejasSummary;
   formas fijas CSS motion-safe, sin temporizadores por registro. Error real
   con reintento, sin datos evaluables no equivale a 0%.
@@ -513,9 +505,9 @@ ISO de API/DB, orden, plazos y reglas de negocio.
   Los demás módulos usan página qms-standard (papel/margen del navegador). Liberar ancestros y ocultar sus hermanos (shell/portales).
   DashboardPrintReport reutiliza los componentes SVG y la misma data ya
   autorizada, sin consultas adicionales y oculto en pantalla. Dos bloques:
-  hoja 1, cabecera oficial azul, cuatro KPIs y tendencia de ancho completo
-  con viewBox amplio y marco de 226px; hoja 2, cabecera compacta, distribución
-  y áreas en dos columnas, cumplimiento por etapa de ancho completo. Cada
+  hoja 1, cabecera oficial azul, tres KPIs y tendencia de ancho completo
+  con viewBox panorámico; hoja 2, cabecera compacta, distribución
+  y áreas en dos columnas, tiempo promedio por etapa de ancho completo. Cada
   hoja lleva pie ISO 9001 con Página 1 de 2 / Página 2 de 2. Un único salto
   después de la primera hoja; no fijar altura ni recortar datos. Verificar
   paginación, MediaBox panorámico y ausencia de encabezados de Chrome con
@@ -524,6 +516,6 @@ ISO de API/DB, orden, plazos y reglas de negocio.
   mantiene el título temporal «ECA-QMS - Informe Ejecutivo - módulo - período»
   y lo restaura al terminar/cancelar. El navegador controla las opciones de
   papel, escala y encabezados automáticos.
-- «Solicitudes procedentes» muestra procedentes y no proceden del mismo
+- «Procedencia de solicitudes» muestra cuántas proceden y cuántas no proceden del mismo
   denominador, sin añadir felicitaciones ni solicitudes sin evaluar.
   No modificar AuthShell, SessionScreen, tema global ni alias de ruta.
