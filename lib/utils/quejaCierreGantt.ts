@@ -102,5 +102,6 @@ export function columnasGantt(start: number | null, end: number | null, maxColum
 export function formatoDuracionGantt(days: number | null) {
   if (days === null) return 'Sin datos evaluables'
   if (days < 1) return '< 1 día hábil'
-  return new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(days) + (days === 1 ? ' día hábil' : ' días hábiles')
+  const rounded = Math.round(days * 10) / 10
+  return (rounded === 1 && days !== 1 ? '≈ ' : '') + new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(rounded) + (rounded === 1 ? ' día hábil' : ' días hábiles')
 }
