@@ -81,8 +81,35 @@ test('el dashboard presenta las decisiones de la cohorte como admisibles y no ad
   const html = renderToStaticMarkup(createElement(QuejasSummary, { data }))
   assert.match(html, /Solicitudes admisibles/)
   assert.match(html, /2 admisibles · 1 no admisibles/)
+  assert.match(html, /1 fuera de plazo/)
+  assert.match(html, /pendientes vencidos/)
   assert.match(html, /Análisis · 3 días/)
   assert.match(html, /Investigación · 15 días/)
+})
+
+test('vencidos usa el mismo filtro civil de la bandeja y solo ingresos del período sin resolver', () => {
+  const rows = [
+    {...caseRow('v', '2026-11-01T12:00:00Z', 'Recibido'), plazo_filtro: 'vencidos'},
+    {...caseRow('i', '2026-11-01T12:00:00Z', 'En Investigación'), plazo_filtro: 'vencidos'},
+    {...caseRow('hoy', '2026-11-01T12:00:00Z', 'Recibido'), plazo_filtro: 'por_vencer'},
+    {...caseRow('sin', '2026-11-01T12:00:00Z', 'En Investigación'), plazo_filtro: 'sin_plazo'},
+    {...caseRow('done', '2026-11-01T12:00:00Z', 'Resuelto'), plazo_filtro: 'vencidos'},
+    {...caseRow('old', '2025-11-01T12:00:00Z', 'Recibido'), plazo_filtro: 'vencidos'},
+  ]
+  assert.equal(summarizeDashboard(period, rows, [], []).overdue, 2)
+})
+
+test('Análisis y Resolución son vistas vigentes durante investigación; revisión devuelta es histórica', () => {
+  const { cicloMisQuejas, esConsultaHistorica } = loadModule('app/mis-quejas/components/etapasResponsable.ts')
+  const current = cicloMisQuejas('En Investigación', true)
+  assert.equal(current.inicial, 'analisis')
+  assert.equal(current.etapas[0].completa, false)
+  assert.equal(esConsultaHistorica(current, 'analisis'), false)
+  assert.equal(esConsultaHistorica(current, 'resolucion'), false)
+  assert.equal(esConsultaHistorica(current, 'revision'), true)
+  const review = cicloMisQuejas('Pendiente de Revisión GC', false)
+  assert.equal(esConsultaHistorica(review, 'analisis'), true)
+  assert.equal(esConsultaHistorica(review, 'resolucion'), true)
 })
 
 function transport(intercept) {
@@ -116,7 +143,7 @@ test('precarga y vista comparten período y AbortSignal; pestaña inactiva no co
     assert.equal(prefetch.length, 1)
     await h.client.prefetchQuery(prefetch[0])
     assert.equal(h.requests.length, 4)
-    assert.deepEqual([...new Set(h.requests.map(x => x.table))].sort(), ['qms_case_events','qms_quejas','qms_stage_runs'])
+    assert.deepEqual([...new Set(h.requests.map(x => x.table))].sort(), ['qms_case_events','qms_quejas','qms_quejas_bandeja','qms_stage_runs'])
     assert.ok(h.requests.every(x => !x.params.get('select')?.includes('cliente_nombre')))
     const realPeriod = dashboardPeriod('year')
     h.api.useDashboardQuejas(realPeriod, true)
