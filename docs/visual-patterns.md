@@ -44,8 +44,10 @@ independientemente del contacto y las acciones.
   `w-80`, padding, bordes, altura o fondo dentro de la columna del workspace.
 - Las seis etapas usan triaje propio: Recibido (solicitud),
   En Investigación (extracto), Revisión GC (propuesta resumida y dos evidencias),
-  Resuelto/Finalizado (tarjetas de `QuejaCierreResumen`) y No Procede
-  (Solicitud/No procedencia). Los documentos íntegros y los permisos no cambian.
+  Resuelto de Calidad (tarjetas de `QuejaCierreResumen`), Finalizado y No Procede
+  (Gantt y modal de resumen), Resuelto/Finalizado del responsable (Gantt en
+  Revisión de Calidad). No Procede del responsable conserva Análisis.
+  Los documentos íntegros y los permisos no cambian.
 - En etapa 2 de Calidad (solo workspace ampliado), la columna central muestra
   «Detalles de asignación»: primero «Justificación de Calidad» con el texto
   original de Procede y su formato, inmediatamente debajo el bloque
