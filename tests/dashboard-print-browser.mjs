@@ -25,10 +25,11 @@ const states = ['Recibido', 'En Investigación', 'Pendiente de Revisión GC', 'R
 const data = {
   received: counts.reduce((sum, n) => sum + n, 0),
   active: counts.slice(0, 4).reduce((sum, n) => sum + n, 0),
+  current: 90, overdue: 14, unknownDeadline: 0,
   resolution: { good: 18, total: 20 }, observed: 23, average: 13.5, durationTotal: 23,
-  procedure: { good: 61, total: 67 }, evaluation: { good: 22, total: 26 }, investigation: { good: 18, total: 20 },
+  procedure: { good: 61, total: 67 }, evaluation: { good: 22, total: 26, average: 2, nominal: 3, durationTotal: 26, averageOnTime: true }, investigation: { good: 18, total: 20, average: 16, nominal: 15, durationTotal: 20, averageOnTime: false },
   distribution: states.map((state, i) => ({ state, count: counts[i] })),
-  monthly: Array.from({ length: 12 }, (_, i) => ({ month: '2026-' + String(i + 1).padStart(2, '0'), received: 8 + i * 3, resolvedOnTime: i % 3 ? i + 1 : 0, resolvedEvaluable: i + 3 })),
+  monthly: Array.from({ length: 12 }, (_, i) => ({ month: '2026-' + String(i + 1).padStart(2, '0'), received: 8 + i * 3, resolvedOnTime: i % 3 ? i + 1 : 0, resolvedLate: i % 3 ? 2 : i + 3, resolvedEvaluable: i + 3 })),
   areas: ['Evaluación de organismos de certificación y verificación', 'Acreditación de laboratorios de ensayo y calibración', 'Gestión administrativa y atención de usuarios', 'Servicios de inspección y seguimiento técnico', 'Gestión de calidad y mejora continua'].map((area, i) => ({ area, count: 28 - i * 4 })),
 }
 const report = renderToStaticMarkup(createElement(DashboardPrintReport, { data, period: '2026', generated: '24 de noviembre de 2026, 5:00 p. m.' }))
@@ -96,7 +97,7 @@ try {
       assert.doesNotMatch(first.stdout, /Distribución por estado|Top áreas afectadas|SIDEBAR OCULTO|PANTALLA OCULTA/)
       assert.match(second.stdout, /Distribución por estado/)
       assert.match(second.stdout, /Top áreas afectadas/)
-      assert.match(second.stdout, /Cumplimiento por etapa/)
+      assert.match(second.stdout, /Tiempo promedio por etapa/)
       assert.match(second.stdout, /Página\s+2\s+de\s+2/)
       assert.doesNotMatch(second.stdout, /Tendencia mensual/)
       // El orden de pintura (raw) evita intercalar cantidades de la otra columna.
