@@ -11,7 +11,7 @@ const shortStates = ['Recibido', 'Investigación', 'Revisión GC', 'Por publicar
 const pct = (value: number | null) => value === null ? '—' : fmt.format(value) + '%'
 
 export const CARD = 'min-w-0 rounded-card border border-qms-border bg-qms-surface p-4 sm:p-5 print:p-3 print:rounded-lg print:border-slate-200 print:bg-white print:shadow-none print:break-inside-avoid'
-export const KPI_GRID = 'grid grid-cols-1 gap-4 md:grid-cols-3 print:grid-cols-3 print:gap-3'
+export const KPI_GRID = 'grid grid-cols-1 gap-4 md:grid-cols-3 @max-[980px]:grid-cols-1 print:grid-cols-3 print:gap-3'
 export const MAIN_GRID = 'grid grid-cols-1 gap-4 @min-[1000px]:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] print:grid-cols-[1.65fr_1fr] print:gap-3'
 export const LOWER_GRID = 'grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-2 print:gap-3'
 const KPI_HEIGHT = 'min-h-[236px] sm:py-4'
@@ -152,7 +152,7 @@ function Areas({ data }: { data: DashboardMetrics }) {
 }
 function Stage({ label, metric }: { label: string; metric: StageMetric }) {
   const value = metric.average === null ? '—' : metric.average < 1 ? '< 1' : fmt.format(Math.round(metric.average))
-  const caption = metric.nominal === null ? duration(metric.average) : value + ' de ' + metric.nominal + ' días hábiles'
+  const caption = metric.average === null ? '—' : metric.nominal === null ? duration(metric.average) : value + ' de ' + metric.nominal + ' días hábiles'
   return <div>
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-medium text-qms-dark">{label}</span><strong className="tabular-nums text-qms-dark">{caption}</strong></div>
     <div data-dashboard-stage-bar className="mt-2"><DurationBar average={metric.average} target={metric.nominal} label={label + ': ' + caption}/></div>
