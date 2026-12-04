@@ -171,15 +171,17 @@ importado antes de modificar archivos similares de una etapa anterior.
   sin calendario no se inventa duración. Cuadrícula Gantt CSS con etapas a
   la izquierda (plazo nominal, duración, estado y fechas reales), calendario
   de ejecución en cabecera azul suave y celdas alineadas de días civiles.
-  Las tres densidades de columnas (hasta 3/6/10) agrupan períodos contiguos
+  La cabecera agrupa meses y muestra únicamente números de día; en escritorio
+  se muestran días consecutivos cuando caben. Las tres densidades de columnas
+  (hasta 4/10/26) agrupan períodos contiguos
   sin cambiar la escala temporal común. Barras rectangulares verde/rojo con
   ancho mínimo y marca punteada propia; histórico sin plazo queda neutro.
   Cabecera «Tiempos del expediente», fechas civiles cortas, leyenda y pie
   de archivos reales + «Ver resumen →». En ancho estrecho las etapas
   permanecen a la izquierda, con menos columnas, sin scroll horizontal ni sombras.
   En las vistas ampliadas con Gantt, el workspace utiliza una superficie de resumen
-  horizontal de ancho útil completo y altura intrínseca, centrada verticalmente
-  con padding simétrico de 24 px en escritorio; no aplica A4, máximo de 960 px,
+  horizontal de ancho y altura útiles completos, con filas flexibles y el pie
+  al final, sin espacio exterior desperdiciado, con padding simétrico de 24 px en escritorio; no aplica A4, máximo de 960 px,
   ni altura mínima de página. Las consultas históricas y editores mantienen
   su geometría de documento. El panel derecho permanece intacto; en móvil
   se conserva el scroll natural si el contenido excede la pantalla.
