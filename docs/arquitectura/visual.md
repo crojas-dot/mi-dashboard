@@ -168,11 +168,15 @@ importado antes de modificar archivos similares de una etapa anterior.
   la última corrida cerrada de cada etapa se evalúa solo si es configurada,
   tiene transición pertinente y plazo verificable (ended_at <= expires_at).
   Días hábiles/fracciones usan weekdays/holidays y zona CR del snapshot;
-  sin calendario no se inventa duración. Las barras CSS comparten escala
-  temporal, con ancho mínimo y marca de límite propia; histórico sin plazo
-  queda neutro. Cabecera «Tiempos del expediente», fechas civiles cortas,
-  leyenda y pie de archivos reales + «Ver resumen →». En ancho estrecho
-  etiqueta y duración encima del carril, sin scroll horizontal ni sombras.
+  sin calendario no se inventa duración. Cuadrícula Gantt CSS con etapas a
+  la izquierda (plazo nominal, duración, estado y fechas reales), calendario
+  de ejecución en cabecera azul suave y celdas alineadas de días civiles.
+  Las tres densidades de columnas (hasta 4/8/14) agrupan períodos contiguos
+  sin cambiar la escala temporal común. Barras rectangulares verde/rojo con
+  ancho mínimo y marca punteada propia; histórico sin plazo queda neutro.
+  Cabecera «Tiempos del expediente», fechas civiles cortas, leyenda y pie
+  de archivos reales + «Ver resumen →». En ancho estrecho las etapas
+  permanecen a la izquierda, con menos columnas, sin scroll horizontal ni sombras.
   Se abre el mismo modal de lectura document/mail con navegación anterior/
   siguiente, textos y adjuntos reales; las filas abren el paso correspondiente.
   La lectura puntual por expediente y
