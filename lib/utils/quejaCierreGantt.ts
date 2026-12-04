@@ -87,15 +87,16 @@ export function calcularGanttCierre(
  * densidades conservan exactamente el mismo dominio y posición de cada barra. */
 export function columnasGantt(start: number | null, end: number | null, maxColumns: number) {
   if (start === null || end === null || !Number.isFinite(start) || !Number.isFinite(end)
-    || !Number.isInteger(maxColumns) || maxColumns < 1 || end <= start) return { columns: [], step: 0 }
+    || !Number.isInteger(maxColumns) || maxColumns < 1 || end <= start) return { columns: [], step: 0, minStep: 0 }
   const days = Math.ceil((end - start) / DAY)
-  const step = Math.ceil(days / maxColumns)
-  const columns = Array.from({ length: Math.ceil(days / step) }, (_, index) => {
-    const first = start + index * step * DAY
-    const exclusiveEnd = Math.min(end, first + step * DAY)
+  const count = Math.min(days, maxColumns)
+  // Repartir los días completos evita una última celda diminuta e ilegible.
+  const columns = Array.from({ length: count }, (_, index) => {
+    const first = start + Math.floor(index * days / count) * DAY
+    const exclusiveEnd = Math.min(end, start + Math.floor((index + 1) * days / count) * DAY)
     return { start: first, end: exclusiveEnd - 1, weight: (exclusiveEnd - first) / DAY }
   })
-  return { columns, step }
+  return { columns, step: Math.ceil(days / count), minStep: Math.floor(days / count) }
 }
 
 export function formatoDuracionGantt(days: number | null) {
