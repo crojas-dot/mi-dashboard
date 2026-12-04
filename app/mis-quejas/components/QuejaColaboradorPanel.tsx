@@ -348,7 +348,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
     adjuntosLoading={archivosCargando} adjuntosError={archivosError} onRetryAdjuntos={recargarArchivos}
     onPreview={setPreviewAdjunto} onDownload={handleDescargarAdjunto} />
   const cuerpoLectura = etapa === 'analisis' ? analisis : etapa === 'revision'
-    ? <QuejaCierreResumen queja={queja} adjuntos={adjuntos} adjuntosLoading={archivosCargando} adjuntosError={archivosError}
+    ? <QuejaCierreResumen queja={queja} runs={runs} plazoLoading={plazosPending || plazosFetching} plazoError={!!plazosError} adjuntos={adjuntos} adjuntosLoading={archivosCargando} adjuntosError={archivosError}
         onRetryAdjuntos={recargarArchivos} onPreview={setPreviewAdjunto} onDownload={handleDescargarAdjunto}
         actividad={actividad} actividadLoading={actividadLoading} actividadError={!!actividadError} responsable={user?.nombre}
         resolveAuthor={id => id === user?.id ? user?.nombre : undefined} expanded={isExpanded}
