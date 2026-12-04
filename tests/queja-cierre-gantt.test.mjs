@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadModule } from './load-module.mjs'
-const { calcularGanttCierre, formatoDuracionGantt, usaGanttCierre } = loadModule('lib/utils/quejaCierreGantt.ts')
+const { calcularGanttCierre, formatoDuracionGantt, usaGanttCierre, columnasGantt } = loadModule('lib/utils/quejaCierreGantt.ts')
 const q = { estado: 'Finalizado', fecha: '2026-11-02T12:00:00Z', fecha_cierre: '2026-11-20T12:00:00Z' }
 const run = (id, stage, start, end, due, event, overrides = {}) => ({
   id, stage_id: 'quejas.' + stage, started_at: start, ended_at: end, expires_at: due, end_event: event, provenance: 'configured',
@@ -54,4 +54,23 @@ test('contrato por rol y estado', () => {
     assert.equal(usaGanttCierre(estado, false), calidad)
     assert.equal(usaGanttCierre(estado, true), responsable)
   }
+})
+
+
+test('escala civil CR compartida, fechas agrupadas y columnas sin huecos', () => {
+  const data = calcularGanttCierre(q, [ev, inv])
+  assert.equal(data.axisStart, Date.parse('2026-11-02T00:00:00-06:00'))
+  assert.equal(data.axisEnd, Date.parse('2026-11-21T00:00:00-06:00'))
+  for (const max of [4, 8, 14]) {
+    const axis = columnasGantt(data.axisStart, data.axisEnd, max)
+    const cols = axis.columns
+    assert.equal(cols.length, max)
+    assert.equal(cols[0].start, data.axisStart)
+    assert.equal(cols.at(-1).end + 1, data.axisEnd)
+    assert.equal(cols.reduce((sum, c) => sum + c.weight, 0), 19)
+    assert.ok(axis.step - axis.minStep <= 1)
+    for (let i = 1; i < cols.length; i++) assert.equal(cols[i].start, cols[i - 1].end + 1)
+  }
+  assert.equal(data.rows[0].offset + data.rows[0].width, data.rows[1].offset)
+  assert.equal(columnasGantt(null, null, 4).columns.length, 0)
 })
