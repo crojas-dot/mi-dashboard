@@ -216,24 +216,28 @@ test('Gantt de cierre conserva dos carriles, límite individual, acceso al resum
 })
 
 
-test('Gantt muestra calendario con celdas alineadas y fechas reales, incluso en densidad móvil', () => {
+test('Gantt diario: meses, días completos, fines de semana, etiquetas y scroll localizado', () => {
   const { default: Gantt } = loadModule('app/quejas/components/QuejaCierreGantt.tsx')
-  const q = { estado: 'Finalizado', fecha: '2026-11-02T12:00:00Z', fecha_cierre: '2026-11-20T12:00:00Z' }
+  const q = { estado: 'Finalizado', fecha: '2026-11-25T12:00:00Z', fecha_cierre: '2026-11-25T20:00:00Z' }
   const snapshot = { rule: { duration: 3, day_type: 'business_days' }, calendar: { weekdays: [1,2,3,4,5], holidays: [], timezone: 'America/Costa_Rica' } }
-  const run = { id: 'e', stage_id: 'quejas.evaluation', started_at: q.fecha, ended_at: '2026-11-03T12:00:00Z', expires_at: '2026-11-05T12:00:00Z', end_event: 'En Investigación', provenance: 'configured', snapshot }
-  const result = html(Gantt, { queja: q, runs: [run], archivos: 1, adjuntosLoading: false, adjuntosError: false, onOpen() {} })
-  assert.match(result, /Calendario de ejecución/)
-  assert.match(result, /data-gantt-grid/)
-  assert.match(result, /data-gantt-axis="4"/)
-  assert.match(result, /data-gantt-axis="26"/)
-  assert.match(result, /data-gantt-axis="10"/)
-  assert.match(result, /data-gantt-month[^>]*title="noviembre de 2026"/)
-  assert.match(result, /data-gantt-date[^>]*>2<\/div>/)
-  assert.equal((result.match(/data-gantt-cell=/g) || []).length, 2 * (4 + 10 + 19))
-  assert.equal((result.match(/data-gantt-bar=/g) || []).length, 1)
-  assert.equal((result.match(/data-gantt-limit=/g) || []).length, 1)
+  const run = { id: 'e', stage_id: 'quejas.evaluation', started_at: q.fecha, ended_at: '2026-11-25T14:00:00Z', expires_at: '2026-12-01T05:59:59.999Z', end_event: 'En Investigación', provenance: 'configured', snapshot }
+  const inv = { ...run, id: 'i', stage_id: 'quejas.investigation', started_at: run.ended_at, ended_at: q.fecha_cierre, expires_at: '2026-12-17T05:59:59.999Z', end_event: 'Resuelto', snapshot: { ...snapshot, rule: { ...snapshot.rule, duration: 15 } } }
+  const result = html(Gantt, { queja: q, runs: [run, inv], archivos: 1, adjuntosLoading: false, adjuntosError: false, onOpen() {} })
+  assert.match(result, /data-gantt-grid[^>]*overflow-x-auto/)
+  assert.match(result, /sticky left-0/)
+  assert.match(result, /data-gantt-month[^>]*title="noviembre 2026"/)
+  assert.match(result, /data-gantt-month[^>]*title="diciembre 2026"/)
+  assert.match(result, /data-gantt-date[^>]*>25<\/div>/)
+  assert.equal((result.match(/data-gantt-date=/g) || []).length, 27)
+  assert.equal((result.match(/data-gantt-cell=/g) || []).length, 54)
+  assert.equal((result.match(/data-gantt-nonworking="true"/g) || []).length, 16)
+  assert.equal((result.match(/data-gantt-bar=[^>]*grid-column:2 \/ span 1/g) || []).length, 2)
+  assert.equal((result.match(/data-gantt-limit=/g) || []).length, 2)
+  assert.match(result, /25 nov 2026/)
+  assert.match(result, /Mismo día · /)
+  assert.match(result, /Vencida/)
   assert.match(result, /Ver resumen/)
-  assert.doesNotMatch(result, /overflow-x-auto/)
+  assert.doesNotMatch(result, /Calendario de ejecución|Cada columna|Días agrupados|Fuera de plazo|&lt; 1 día|≈|Límite: /)
 })
 
 
@@ -254,14 +258,15 @@ test('resumen Gantt ampliado ocupa ancho disponible y altura disponible, sin alt
 })
 
 
-test('el límite de otro mes queda como fecha sin extender el calendario ni falsear marcas', () => {
+test('No Procede mantiene una fila y el límite real dentro de su horizonte', () => {
   const { default: Gantt } = loadModule('app/quejas/components/QuejaCierreGantt.tsx')
-  const q = { estado: 'No Procede', fecha: '2026-11-27T12:00:00Z', fecha_cierre: '2026-11-30T12:00:00Z' }
-  const run = { id: 'e', stage_id: 'quejas.evaluation', started_at: q.fecha, ended_at: q.fecha_cierre, expires_at: '2026-12-02T12:00:00Z', end_event: 'No Procede', provenance: 'configured', snapshot: {} }
+  const q = { estado: 'No Procede', fecha: '2026-11-27T12:00:00Z', fecha_cierre: '2026-11-27T20:00:00Z' }
+  const snapshot = { rule: { duration: 3, day_type: 'business_days' }, calendar: { weekdays: [1,2,3,4,5], holidays: [], timezone: 'America/Costa_Rica' } }
+  const run = { id: 'e', stage_id: 'quejas.evaluation', started_at: q.fecha, ended_at: q.fecha_cierre, expires_at: '2026-12-02T23:00:00Z', end_event: 'No Procede', provenance: 'configured', snapshot }
   const result = html(Gantt, { queja: q, runs: [run], archivos: 0, adjuntosLoading: false, adjuntosError: false, onOpen() {} })
-  assert.match(result, /data-gantt-month[^>]*title="noviembre de 2026"/)
-  assert.doesNotMatch(result, /data-gantt-month[^>]*diciembre/)
-  assert.match(result, /data-gantt-limit-outside[^>]*>Límite: 02\/12\/26/)
-  assert.doesNotMatch(result, /data-gantt-limit=/)
+  assert.equal((result.match(/data-gantt-stage=/g) || []).length, 1)
+  assert.equal((result.match(/data-gantt-date=/g) || []).length, 6)
+  assert.match(result, /data-gantt-limit=[^>]*grid-column:7 \/ span 1/)
+  assert.doesNotMatch(result, /Investigación|Límite: /)
   assert.match(result, /A tiempo/)
 })
