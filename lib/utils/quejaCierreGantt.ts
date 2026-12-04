@@ -83,20 +83,58 @@ export function calcularGanttCierre(
   })) }
 }
 
-/** Columnas de días civiles, agrupadas según el ancho disponible. Las tres
- * densidades conservan exactamente el mismo dominio y posición de cada barra. */
+/** La escala no cambia al agrupar. Cada columna diaria o intervalo pertenece
+ * a un mes; únicamente en históricos muy extensos se agrupan meses completos. */
 export function columnasGantt(start: number | null, end: number | null, maxColumns: number) {
+  type Column = { start: number; end: number; weight: number }
+  type Month = Column & { count: number }
   if (start === null || end === null || !Number.isFinite(start) || !Number.isFinite(end)
-    || !Number.isInteger(maxColumns) || maxColumns < 1 || end <= start) return { columns: [], step: 0, minStep: 0 }
-  const days = Math.ceil((end - start) / DAY)
-  const count = Math.min(days, maxColumns)
-  // Repartir los días completos evita una última celda diminuta e ilegible.
-  const columns = Array.from({ length: count }, (_, index) => {
-    const first = start + Math.floor(index * days / count) * DAY
-    const exclusiveEnd = Math.min(end, start + Math.floor((index + 1) * days / count) * DAY)
-    return { start: first, end: exclusiveEnd - 1, weight: (exclusiveEnd - first) / DAY }
-  })
-  return { columns, step: Math.ceil(days / count), minStep: Math.floor(days / count) }
+    || !Number.isInteger(maxColumns) || maxColumns < 1 || end <= start) {
+    return { columns: [] as Column[], months: [] as Month[], step: 0, minStep: 0 }
+  }
+  const monthRanges: Column[] = []
+  // Los extremos del eje son medianoches de Costa Rica (UTC-06).
+  for (let first = start; first < end;) {
+    const local = new Date(first - 6 * 3600000)
+    const next = Math.min(end, Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1, 6))
+    monthRanges.push({ start: first, end: next - 1, weight: (next - first) / DAY })
+    first = next
+  }
+  const columns: Column[] = []
+  const months: Month[] = []
+  if (monthRanges.length > maxColumns) {
+    // En históricos que abarcan más meses de los que caben, no inventar días.
+    for (let i = 0; i < maxColumns; i++) {
+      const first = monthRanges[Math.floor(i * monthRanges.length / maxColumns)]
+      const last = monthRanges[Math.floor((i + 1) * monthRanges.length / maxColumns) - 1]
+      const group = { start: first.start, end: last.end, weight: (last.end + 1 - first.start) / DAY }
+      columns.push(group)
+      months.push({ ...group, count: 1 })
+    }
+  } else {
+    const count = Math.min(Math.ceil((end - start) / DAY), maxColumns)
+    const allocation = monthRanges.map(() => 1)
+    // Priorizar la división más larga, manteniendo siempre los cambios de mes.
+    for (let remaining = count - allocation.length; remaining > 0; remaining--) {
+      let best = -1
+      for (let i = 0; i < monthRanges.length; i++) {
+        if (allocation[i] >= monthRanges[i].weight) continue
+        if (best < 0 || monthRanges[i].weight / allocation[i] > monthRanges[best].weight / allocation[best]) best = i
+      }
+      if (best < 0) break
+      allocation[best]++
+    }
+    for (let i = 0; i < monthRanges.length; i++) {
+      const range = monthRanges[i], count = allocation[i]
+      months.push({ ...range, count })
+      for (let j = 0; j < count; j++) {
+        const first = range.start + Math.floor(j * range.weight / count) * DAY
+        const next = Math.min(range.end + 1, range.start + Math.floor((j + 1) * range.weight / count) * DAY)
+        columns.push({ start: first, end: next - 1, weight: (next - first) / DAY })
+      }
+    }
+  }
+  return { columns, months, step: Math.max(...columns.map(c => c.weight)), minStep: Math.min(...columns.map(c => c.weight)) }
 }
 
 export function formatoDuracionGantt(days: number | null) {
