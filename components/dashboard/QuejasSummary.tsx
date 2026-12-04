@@ -43,7 +43,8 @@ function RatioKpi({ title, metric, target, suffix, breakdown, excluded = 0 }: { 
     <div data-dashboard-kpi-row className={KPI_ROW}>
       <div className="min-w-0">
         <p className="text-sm font-semibold leading-snug text-qms-dark">{metric.total ? breakdown ? <>{fmt.format(metric.good)} admisibles · {fmt.format(metric.total - metric.good)} no admisibles</> : fmt.format(metric.good) + ' de ' + fmt.format(metric.total) + ' ' + suffix : 'Sin datos evaluables'}</p>
-        {target && <p className="mt-1.5 text-sm text-qms-muted">Meta 90 %</p>}
+        {target && metric.total > 0 && <p className={`mt-1 text-sm font-semibold ${metric.total > metric.good ? 'text-qms-danger' : 'text-qms-muted'}`}>{fmt.format(metric.total - metric.good)} fuera de plazo</p>}
+        {target && <p className="mt-1 text-sm text-qms-muted">Meta 90 %</p>}
         {excluded > 0 && <p className="mt-1 text-xs leading-snug text-qms-muted">{fmt.format(excluded)} sin plazo verificable</p>}
       </div>
       <Ring metric={metric} color={color} label={title} />
@@ -155,7 +156,7 @@ function Kpis({ data }: { data: DashboardMetrics }) {
       <RatioKpi title="Cumplimiento de plazos" metric={data.resolution} target suffix="en plazo" excluded={Math.max(0, data.observed - data.resolution.total)} />
       <Card title="Tiempo promedio de resolución" height={KPI_HEIGHT}><div data-dashboard-kpi-row className={KPI_ROW}><div className="min-w-0"><p className="text-4xl font-semibold tabular-nums text-qms-dark">{data.average === null ? '—' : fmt.format(data.average)}</p><p className="mt-1 text-sm text-qms-muted">días calendario<br />{data.durationTotal} resoluciones</p></div><svg viewBox="0 0 48 48" data-dashboard-kpi-ring className={KPI_RING} aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke={track} strokeWidth="4" /><path d="M24 12V24L32 29" fill="none" stroke={primary} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></div></Card>
       <RatioKpi title="Solicitudes admisibles" metric={data.procedure} breakdown />
-      <Card title="Expedientes activos" height={KPI_HEIGHT}><p className="mt-1 text-4xl font-semibold tabular-nums text-qms-dark">{fmt.format(data.active)}</p><ActiveBar data={data} /></Card>
+      <Card title="Expedientes activos" height={KPI_HEIGHT}><p className="mt-1 text-4xl font-semibold tabular-nums text-qms-dark">{fmt.format(data.active)}</p><p data-dashboard-overdue className={`mt-1 text-sm font-semibold ${data.overdue > 0 ? 'text-qms-danger' : 'text-qms-muted'}`}><span className="tabular-nums">{fmt.format(data.overdue)}</span> pendientes vencidos <span className="text-xs font-normal text-qms-muted">· al día de hoy</span></p><ActiveBar data={data} /></Card>
     </div>
 }
 function StageCompliance({ data }: { data: DashboardMetrics }) {

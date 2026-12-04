@@ -163,7 +163,7 @@ export async function fetchDashboardQuejas(period: DashboardPeriod, signal: Abor
   const previousStart = String(period.year - 1) + '-01-01T00:00:00-06:00'
   const previousEnd = String(period.year) + '-01-01T00:00:00-06:00'
   const [cohort, events, completed, previous] = await Promise.all([
-    readAll<DashboardCase>((a, b) => supabase.from('qms_quejas').select(CASE_COLUMNS)
+    readAll<DashboardCase>((a, b) => supabase.from('qms_quejas_bandeja').select(CASE_COLUMNS + ',plazo_filtro')
       .gte('fecha', period.start).lt('fecha', period.end).order('id').range(a, b).abortSignal(signal), signal),
     readAll<DashboardEvent>((a, b) => supabase.from('qms_case_events').select('id,case_id,occurred_at')
       .eq('module', 'quejas').eq('kind', 'resolved').eq('provenance', 'observed')

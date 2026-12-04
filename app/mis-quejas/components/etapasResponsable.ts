@@ -20,10 +20,15 @@ export function cicloMisQuejas(estado: string, tieneDevolucion: boolean) {
     etapas: ETAPAS.map((etapa, posicion) => ({
       ...etapa,
       disponible: posicion <= indice || etapa.id === 'revision' && actual === 'resolucion' && tieneDevolucion,
-      completa: posicion < indice || aprobada || etapa.id === 'analisis' && estado === 'No Procede',
+      completa: (posicion < indice && estado !== 'En Investigación') || aprobada || etapa.id === 'analisis' && estado === 'No Procede',
       actual: posicion === indice,
     })),
   }
+}
+
+// Análisis y Resolución pertenecen a la investigación vigente del responsable.
+export function esConsultaHistorica(ciclo: ReturnType<typeof cicloMisQuejas>, etapa: EtapaMisQuejas) {
+  return etapa !== ciclo.actual && !(ciclo.actual === 'resolucion' && ciclo.inicial === 'analisis' && etapa === 'analisis')
 }
 
 export function adjuntosMisQuejas(
