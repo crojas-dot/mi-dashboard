@@ -36,7 +36,7 @@ import QuejaClienteDropdown from '@/components/quejas/QuejaClienteDropdown'
 import { caseDate, caseDeadline, type CaseTriageNextStepData } from '@/app/quejas/components/quejaExpedienteModel'
 import AdjuntoPreviewModal from '@/components/quejas/AdjuntoPreviewModal'
 import ConfirmDialog from '@/components/usuarios/ConfirmDialog'
-import { adjuntosMisQuejas, cicloMisQuejas, type EtapaMisQuejas } from './etapasResponsable'
+import { adjuntosMisQuejas, cicloMisQuejas, esConsultaHistorica, type EtapaMisQuejas } from './etapasResponsable'
 import { MisQuejasBreadcrumb } from './MisQuejasEtapas'
 
 interface Props {
@@ -335,7 +335,7 @@ export default function QuejaColaboradorPanel({ queja, onClose, onUpdated, onNav
   const badgeEstado = ciclo.aprobada ? 'Aprobada por Calidad' : queja.estado_nombre || estado
   const variante = ciclo.aprobada ? 'green' : queja.estado_color || varianteEstado('quejas', estado)
   const aprobacion = ciclo.aprobada ? actividad.findLast(item => item.descripcion === NOTA_APROBACION_GC) : undefined
-  const historica = etapa !== ciclo.actual
+  const historica = esConsultaHistorica(ciclo, etapa)
   const proximaEtapa = etapa === 'analisis' && ciclo.etapas[1].disponible ? 'resolucion'
     : etapa === 'resolucion' && !editable && ciclo.etapas[2].disponible ? 'revision'
     : etapa === 'revision' && historica ? 'resolucion' : null
