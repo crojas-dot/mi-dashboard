@@ -22,6 +22,7 @@ import QuejaRespuestaClienteModal from '@/app/quejas/components/QuejaRespuestaCl
 import QuejaNotasPanel from '@/components/quejas/QuejaNotasPanel'
 import QuejaAdjuntosInvestigacion, { QuejaAdjuntosCard } from '@/app/mis-quejas/components/QuejaAdjuntosInvestigacion'
 import QuejaCierreResumen from '@/app/quejas/components/QuejaCierreResumen'
+import { usaGanttCierre } from '@/lib/utils/quejaCierreGantt'
 import QuejaInvestigacionAsignacion from '@/app/quejas/components/QuejaInvestigacionAsignacion'
 import { CaseTriageSummary, CaseTriageNextStep, CaseTriageExcerpt, CaseTriageAttachments, CaseTriageFooter } from '@/app/quejas/components/CaseTriageSummary'
 import type { Queja } from '@/lib/types'
@@ -725,7 +726,7 @@ export default function QuejaDetalleModal({ queja, onClose, onUpdated, onPreviou
       headerCenter={<div className={expanded ? 'mx-auto w-full max-w-3xl' : 'w-full'}><CaseProcessHeader chevrons queja={queja} selectedStage={expanded ? readOnlyStage : null} onStageChange={expanded ? toggleProcessStage : undefined} disabled={navigationDisabled} /></div>}
       headerActions={<CaseWorkspaceNavigation expanded={expanded} onToggleExpanded={() => { if (expanded) setReadOnlyStage(null); setExpanded(!expanded) }}
         onPrevious={onPrevious} onNext={onNext} disabled={navigationDisabled} />}>
-      <CaseWorkspace documentKey={queja.id + (readOnlyStage ? ':read:' + readOnlyStage : qualityReview ? ':review' : ':detail')} expanded={expanded} compactContent={compactTriage} presentation="reference" cyclePlacement="header" readingLayout qualityTwoColumn qualitySideGutters notionStyle
+      <CaseWorkspace documentKey={queja.id + (readOnlyStage ? ':read:' + readOnlyStage : qualityReview ? ':review' : ':detail')} expanded={expanded} compactContent={compactTriage} documentStyle={usaGanttCierre(estadoActual, false) && (!readOnlyStage || readOnlyStage === 'finished' && estadoActual === 'Finalizado') ? 'summary' : 'sheet'} presentation="reference" cyclePlacement="header" readingLayout qualityTwoColumn qualitySideGutters notionStyle
         requestFooter={<div className="space-y-2">
           {!readOnlyStage && esStaff && estadoActual === 'Resuelto' && <div data-close-report-shortcut className="min-w-0">
             <Button size="sm" variant="secondary" className="min-h-11 w-full min-w-0 justify-center border border-qms-primary/20 bg-qms-primary-soft text-qms-primary hover:bg-qms-primary/10"

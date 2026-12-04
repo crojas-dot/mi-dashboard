@@ -74,3 +74,10 @@ test('escala civil CR compartida, fechas agrupadas y columnas sin huecos', () =>
   assert.equal(data.rows[0].offset + data.rows[0].width, data.rows[1].offset)
   assert.equal(columnasGantt(null, null, 4).columns.length, 0)
 })
+
+
+test('duración redondeada a uno conserva concordancia singular y explicita aproximación', () => {
+  assert.equal(formatoDuracionGantt(1), '1 día hábil')
+  assert.equal(formatoDuracionGantt(1.01), '≈ 1 día hábil')
+  assert.equal(formatoDuracionGantt(.5), '< 1 día hábil')
+})

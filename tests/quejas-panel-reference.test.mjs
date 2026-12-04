@@ -224,13 +224,29 @@ test('Gantt muestra calendario con celdas alineadas y fechas reales, incluso en 
   const result = html(Gantt, { queja: q, runs: [run], archivos: 1, adjuntosLoading: false, adjuntosError: false, onOpen() {} })
   assert.match(result, /Calendario de ejecución/)
   assert.match(result, /data-gantt-grid/)
-  assert.match(result, /data-gantt-axis="4"/)
-  assert.match(result, /data-gantt-axis="8"/)
-  assert.match(result, /data-gantt-axis="14"/)
+  assert.match(result, /data-gantt-axis="3"/)
+  assert.match(result, /data-gantt-axis="6"/)
+  assert.match(result, /data-gantt-axis="10"/)
   assert.match(result, /02\/11/)
-  assert.equal((result.match(/data-gantt-cell=/g) || []).length, 2 * (4 + 8 + 14))
+  assert.equal((result.match(/data-gantt-cell=/g) || []).length, 2 * (3 + 6 + 10))
   assert.equal((result.match(/data-gantt-bar=/g) || []).length, 1)
   assert.equal((result.match(/data-gantt-limit=/g) || []).length, 1)
   assert.match(result, /Ver resumen/)
   assert.doesNotMatch(result, /overflow-x-auto/)
+})
+
+
+test('resumen Gantt ampliado ocupa ancho disponible y altura intrínseca, sin alterar hoja de trabajo', () => {
+  const props = { documentKey: 'case', presentation: 'reference', expanded: true, cyclePlacement: 'header', qualityTwoColumn: true, qualitySideGutters: true, compact: null, cycle: null, action: 'Acciones', children: 'Contenido' }
+  for (const preserveEditorWidth of [false, true]) {
+    const summary = html(CaseWorkspace, { ...props, preserveEditorWidth, documentStyle: 'summary' })
+    const main = summary.match(/<main data-case-document[^>]*>/)?.[0] ?? ''
+    assert.match(main, /data-case-gantt-summary="true"/)
+    assert.match(main, /w-full/)
+    assert.doesNotMatch(main, /max-w-\[210mm\]|min-h-\[calc|pb-6/)
+    assert.match(summary, /data-case-document-scroll[^>]*items-center[^>]*p-6/)
+    const sheet = html(CaseWorkspace, { ...props, preserveEditorWidth, documentStyle: 'sheet' })
+    assert.doesNotMatch(sheet, /data-case-gantt-summary=/)
+    assert.match(sheet.match(/<main data-case-document[^>]*>/)?.[0] ?? '', /min-h-\[calc/)
+  }
 })
