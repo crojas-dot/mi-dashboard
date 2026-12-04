@@ -8,7 +8,7 @@ import { apiFetch } from '@/lib/services/apiClient'
 
 export interface QuejaPlazoRun {
   id: string; stage_id: string; started_at: string; expires_at: string | null
-  ended_at: string | null; end_event: string | null; snapshot: unknown
+  ended_at: string | null; end_event: string | null; snapshot: unknown; provenance?: string
 }
 export interface QuejaCorreoEstado {
   // Leer un evento histórico retirado no lo vuelve a habilitar en el emisor.
@@ -17,7 +17,7 @@ export interface QuejaCorreoEstado {
 }
 export async function fetchQuejaPlazos(id: string, signal?: AbortSignal): Promise<QuejaPlazoRun[]> {
   if (!id) return []
-  const query = supabase.from('qms_stage_runs').select('id,stage_id,started_at,expires_at,ended_at,end_event,snapshot')
+  const query = supabase.from('qms_stage_runs').select('id,stage_id,started_at,expires_at,ended_at,end_event,snapshot,provenance')
     .eq('case_id', id).order('started_at', { ascending: false }).order('id').limit(20)
   const { data, error } = await (signal ? query.abortSignal(signal) : query)
   if (error) throw error

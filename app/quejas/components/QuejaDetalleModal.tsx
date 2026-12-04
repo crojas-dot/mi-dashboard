@@ -662,7 +662,7 @@ export default function QuejaDetalleModal({ queja, onClose, onUpdated, onPreviou
       </CaseSection>
     </>}
     {readOnlyStage === 'finished' && (['Resuelto', 'Finalizado'].includes(estadoActual)
-      ? <QuejaCierreResumen key={queja.id + ':consulta'} queja={queja} adjuntos={adjuntos}
+      ? <QuejaCierreResumen key={queja.id + ':consulta'} queja={queja} runs={runs} plazoLoading={plazosPending || plazosFetching} plazoError={!!plazosError} adjuntos={adjuntos}
           adjuntosLoading={adjuntosLoading} adjuntosError={!!adjuntosError} onRetryAdjuntos={() => { void refetchAdjuntos() }}
           onPreview={setPreviewAdjunto} onDownload={handleDescargarAdjunto} actividad={actividad}
           actividadLoading={actividadLoading} actividadError={!!actividadError} responsable={responsableActual?.nombre}
@@ -679,7 +679,7 @@ export default function QuejaDetalleModal({ queja, onClose, onUpdated, onPreviou
       onOpen={() => setActivityOpen(true)} />}>
     <div className="space-y-4">
       {['Resuelto', 'Finalizado', 'No Procede'].includes(estadoActual)
-        ? <QuejaCierreResumen key={queja.id + ':compact'} queja={queja}
+        ? <QuejaCierreResumen key={queja.id + ':compact'} queja={queja} runs={runs} plazoLoading={plazosPending || plazosFetching} plazoError={!!plazosError}
             adjuntos={adjuntos} adjuntosLoading={adjuntosLoading} adjuntosError={!!adjuntosError}
             onRetryAdjuntos={() => { void refetchAdjuntos() }} onPreview={setPreviewAdjunto} onDownload={handleDescargarAdjunto}
             actividad={actividad} actividadLoading={actividadLoading} actividadError={!!actividadError}
@@ -769,7 +769,7 @@ export default function QuejaDetalleModal({ queja, onClose, onUpdated, onPreviou
               <CaseSection variant="document" title="Adjuntos de la investigación">
                 {soloLecturaFiles(adjuntos.filter(item => !!item.usuario_id))}
               </CaseSection>
-            </> : ['Resuelto', 'Finalizado', 'No Procede'].includes(estadoActual) ? <QuejaCierreResumen key={queja.id} queja={queja}
+            </> : ['Resuelto', 'Finalizado', 'No Procede'].includes(estadoActual) ? <QuejaCierreResumen key={queja.id} queja={queja} runs={runs} plazoLoading={plazosPending || plazosFetching} plazoError={!!plazosError}
               adjuntos={adjuntos} adjuntosLoading={adjuntosLoading} adjuntosError={!!adjuntosError}
               onRetryAdjuntos={() => { void refetchAdjuntos() }} onPreview={setPreviewAdjunto} onDownload={handleDescargarAdjunto}
               actividad={actividad} actividadLoading={actividadLoading} actividadError={!!actividadError}

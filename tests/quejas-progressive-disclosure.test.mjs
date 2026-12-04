@@ -74,7 +74,7 @@ test('estado/plazo y pie de historial se limitan a un bloque compacto, sin mutac
   assert.doesNotMatch(result, /contenteditable|<textarea/)
 })
 
-test('las etapas de Calidad usan resúmenes y conservan tres tarjetas salvo No Procede', () => {
+test('las etapas de Calidad conservan contexto y usan Gantt solo al cerrar', () => {
   const source = fs.readFileSync('app/quejas/components/QuejaDetalleModal.tsx', 'utf8')
   for (const token of ["'Recibido'", "'En Investigación'", "'Pendiente de Revisión GC'", "'Resuelto'", "'Finalizado'", "'No Procede'"])
     assert.ok(source.includes(token), token)
@@ -84,6 +84,11 @@ test('las etapas de Calidad usan resúmenes y conservan tres tarjetas salvo No P
   assert.match(source, /CaseTriageExcerpt title="Propuesta para revisión"/)
   assert.match(source, /CaseTriageExcerpt title="Estado de la investigación"/)
   assert.match(source, /QuejaCierreResumen key=\{queja\.id \+ ':compact'\}/)
+  assert.match(source, /QuejaCierreResumen[^\n]*runs=\{runs\}/)
+  const { usaGanttCierre } = loadModule('lib/utils/quejaCierreGantt.ts')
+  assert.equal(usaGanttCierre('Resuelto', false), false)
+  assert.equal(usaGanttCierre('Finalizado', false), true)
+  assert.equal(usaGanttCierre('No Procede', false), true)
   assert.match(source, /CaseTriageFooter title="Historial y notas" count=/)
   assert.match(source, /onEscape=\{\(\) => \{/)
 })

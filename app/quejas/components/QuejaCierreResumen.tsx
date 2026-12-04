@@ -15,6 +15,9 @@ import { informePdfFilename } from '@/lib/utils/quejaInforme'
 import { getQuejaAnalysis } from '@/lib/utils/quejaContent'
 import { NOTA_APROBACION_GC, obtenerHistorialDevoluciones } from '@/lib/utils/quejaInvestigacionNotas'
 import { caseDate } from './quejaExpedienteModel'
+import QuejaCierreGantt from './QuejaCierreGantt'
+import { usaGanttCierre } from '@/lib/utils/quejaCierreGantt'
+import type { QuejaPlazoRun } from '@/lib/queries/useQuejaSeguimiento'
 
 interface Props {
   queja: Queja
@@ -30,6 +33,9 @@ interface Props {
   responsable?: string
   resolveAuthor: (id: string) => string | undefined
   expanded?: boolean
+  runs?: readonly QuejaPlazoRun[]
+  plazoLoading?: boolean
+  plazoError?: boolean
   revisionResponsable?: {
     estado: 'Pendiente' | 'Devuelta' | 'Aprobada'
     fecha?: string
@@ -48,7 +54,7 @@ const PASOS = [
 
 /** Resumen de Resuelto: cada etapa muestra únicamente hechos vinculados al expediente real. */
 export default function QuejaCierreResumen({ queja, adjuntos, adjuntosLoading, adjuntosError,
-  onRetryAdjuntos, onPreview, onDownload, actividad, actividadLoading, actividadError, responsable, resolveAuthor, expanded = false, revisionResponsable }: Props) {
+  onRetryAdjuntos, onPreview, onDownload, actividad, actividadLoading, actividadError, responsable, resolveAuthor, expanded = false, revisionResponsable, runs = [], plazoLoading, plazoError }: Props) {
   const [selected, setSelected] = useState<number | null>(null)
   const { data: informe, isLoading: informeLoading, isError: informeError } = useQuery({
     queryKey: [...queryKeys.quejas, 'informe', queja.id],
@@ -91,7 +97,11 @@ export default function QuejaCierreResumen({ queja, adjuntos, adjuntosLoading, a
   const fechas = noProcede ? [queja.fecha, null] : [queja.fecha, null, revisionResponsable?.fecha ?? aprobacion?.created_at ?? null]
   const paso = pasos[selected ?? 0]
 
+  const gantt = usaGanttCierre(queja.estado, !!revisionResponsable)
   return <>
+    {gantt ? <QuejaCierreGantt queja={queja} runs={runs} loading={plazoLoading} error={plazoError}
+      aprobacion={revisionResponsable?.fecha} archivos={new Set(adjuntos.map(file => file.id)).size}
+      adjuntosLoading={adjuntosLoading} adjuntosError={adjuntosError} onOpen={setSelected} /> :
     <section data-case-close-timeline data-mis-quejas-review={revisionResponsable ? true : undefined} className="@container min-w-0 px-4 py-4 sm:px-7 sm:py-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-qms-border pb-3">
         <h3 className="flex items-center gap-2 text-base font-semibold text-qms-dark"><FolderOpen aria-hidden="true" className="size-4 text-qms-muted" />Resumen del expediente</h3>
@@ -133,7 +143,7 @@ export default function QuejaCierreResumen({ queja, adjuntos, adjuntosLoading, a
           </li>
         })}
       </ol>
-    </section>
+    </section>}
     <Modal open={selected !== null} onClose={() => setSelected(null)} title={paso.title} titleSuffix={queja.folio}
       variant="document" size="mail" height="fill"
       footer={<div className="flex flex-wrap items-center justify-between gap-2">

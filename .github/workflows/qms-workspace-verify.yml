@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'app/quejas/**'
+      - 'lib/utils/quejaCierreGantt.ts'
+      - 'lib/queries/useQuejaSeguimiento.ts'
+      - 'tests/queja-cierre-gantt.test.mjs'
+      - 'tests/dashboard-runtime-regression.test.mjs'
       - 'lib/queries/useQuejaInvestigationAssignment.ts'
       - 'lib/queries/useQuejaResolucionDraft.ts'
       - 'lib/services/quejaWorkflowService.ts'
@@ -43,12 +47,15 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run lint
-      - run: node --test tests/quejas-progressive-disclosure.test.mjs tests/quejas-panel-reference.test.mjs tests/mis-quejas-workspace.test.mjs tests/quejas-stepper-consulta.test.mjs tests/usuarios-table-layout.test.mjs tests/usuarios-acciones-menu.test.mjs tests/quejas-asignacion-investigacion.test.mjs tests/responsable-picker.test.mjs tests/queja-correo.test.mjs tests/quejas-ui-refinada.test.mjs tests/usuarios-acceso-workflow.test.mjs tests/usuarios-reliability.test.mjs tests/usuarios-accesos-layout.test.mjs tests/usuarios-page-reliability.test.mjs
+      - run: node --test tests/queja-cierre-gantt.test.mjs tests/dashboard-runtime-regression.test.mjs tests/quejas-progressive-disclosure.test.mjs tests/quejas-panel-reference.test.mjs tests/mis-quejas-workspace.test.mjs tests/quejas-stepper-consulta.test.mjs tests/usuarios-table-layout.test.mjs tests/usuarios-acciones-menu.test.mjs tests/quejas-asignacion-investigacion.test.mjs tests/responsable-picker.test.mjs tests/queja-correo.test.mjs tests/quejas-ui-refinada.test.mjs tests/usuarios-acceso-workflow.test.mjs tests/usuarios-reliability.test.mjs tests/usuarios-accesos-layout.test.mjs tests/usuarios-page-reliability.test.mjs
       - run: node --test --test-name-pattern='IA de A|cerrar y desmontar impide|la asistencia inicia' tests/entity-request-guard.test.mjs
-      - run: npm run build
+      - if: ${{ !cancelled() }}
+        run: npm run build
         env:
           # Datos públicos ficticios: permiten prerenderizar sin conectar CI a Supabase real.
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key-sin-credenciales-reales
-      - run: npm run check:structure
-      - run: npm run check:visual
+      - if: ${{ !cancelled() }}
+        run: npm run check:structure
+      - if: ${{ !cancelled() }}
+        run: npm run check:visual

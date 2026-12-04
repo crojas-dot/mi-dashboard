@@ -115,7 +115,7 @@ test('las vistas por etapa muestran contenido propio y adjuntos sin acordeones d
   assert.match(detail, /soloLecturaFiles\(adjuntosCliente\)/)
   assert.match(detail, /soloLecturaFiles\(adjuntos\.filter\(item => !!item\.usuario_id\)\)/)
   assert.match(detail, /expanded \? toggleProcessStage : undefined/)
-  assert.match(detail, /process currentOnly/)
+  assert.match(detail, /compact=\{<CaseCycle queja=\{queja\} process chevrons compact \/>\}/)
 })
 
 test('el timeline aprovecha la altura solo ampliado sin aumentar el tamaño contraído', () => {
