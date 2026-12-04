@@ -51,7 +51,8 @@ test('agregación usa plazos persistidos, excluye felicitaciones y pendientes de
   assert.equal(data.resolution.good, 1)
   assert.equal(data.resolution.total, 2)
   assert.equal(data.observed, 3)
-  assert.equal(data.durationTotal, 2)
+  assert.equal(data.durationTotal, 0)
+  assert.equal(data.average, null)
   assert.equal(data.monthly[0].resolvedLate, 1)
   assert.equal(data.evaluation.average, 1)
   assert.equal(data.evaluation.nominal, 3)
@@ -84,6 +85,8 @@ test('el dashboard presenta siete tarjetas, procedencia y vencimientos con lengu
   const html = renderToStaticMarkup(createElement(QuejasSummary, { data }))
   assert.equal((html.match(/<section /g) || []).length, 7)
   assert.match(html, /Procedencia de solicitudes/)
+  assert.match(html, /Desde recepción hasta envío de respuesta/)
+  assert.match(html, /viewBox="0 0 620 250"/)
   assert.match(html, /solicitudes evaluadas/)
   assert.match(html, /Vencidas/)
   assert.match(html, /Por publicar/)
@@ -100,14 +103,15 @@ test('duración hábil usa feriados persistidos, fechas CR y no reutiliza corrid
   const p = dashboardPeriod('year', new Date('2026-12-10T12:00:00Z'))
   const a = run('r', 'x', 'quejas.investigation', received, ended, ended, 'Resuelto')
   a.snapshot.calendar.holidays = [{date:'2026-11-30',description:'Feriado sintético'}]
-  const data = summarizeDashboard(p, [caseRow('x',received,'Finalizado')], [{id:1,case_id:'x',occurred_at:ended},{id:2,case_id:'x',occurred_at:'2026-12-02T12:00:00Z'}], [a])
+  const sent = {id:'mail',queja_id:'x',tipo:'final',status:'sent',created_at:ended,sent_at:ended}
+  const data = summarizeDashboard(p, [caseRow('x',received,'Finalizado')], [{id:1,case_id:'x',occurred_at:ended},{id:2,case_id:'x',occurred_at:'2026-12-02T12:00:00Z'}], [a], [sent,sent])
   assert.equal(data.average, 1)
   assert.equal(data.durationTotal, 1)
   assert.equal(data.investigation.average, 1)
   assert.equal(data.investigation.good, 1)
   assert.equal(data.monthly[11].resolvedOnTime, 1)
   assert.equal(data.monthly[11].resolvedLate, 0)
-  assert.equal(summarizeDashboard(p,[caseRow('x',received,'Finalizado')],[{id:1,case_id:'x',occurred_at:ended}],[{...a,snapshot:null}]).average,null)
+  assert.equal(summarizeDashboard(p,[caseRow('x',received,'Finalizado')],[{id:1,case_id:'x',occurred_at:ended}],[{...a,snapshot:null}],[sent]).average,null)
 })
 
 test('vencidos usa el mismo filtro civil de la bandeja y solo ingresos del período sin resolver', () => {
@@ -169,24 +173,24 @@ test('precarga y vista comparten período y AbortSignal; pestaña inactiva no co
     const prefetch = h.api.dashboardPrefetchOptions()
     assert.equal(prefetch.length, 1)
     await h.client.prefetchQuery(prefetch[0])
-    assert.equal(h.requests.length, 4)
-    assert.deepEqual([...new Set(h.requests.map(x => x.table))].sort(), ['qms_case_events','qms_quejas','qms_quejas_bandeja','qms_stage_runs'])
+    assert.equal(h.requests.length, 5)
+    assert.deepEqual([...new Set(h.requests.map(x => x.table))].sort(), ['qms_case_events','qms_quejas','qms_quejas_bandeja','qms_stage_runs','queja_mail_outbox'])
     assert.ok(h.requests.every(x => !x.params.get('select')?.includes('cliente_nombre')))
     const realPeriod = dashboardPeriod('year')
     h.api.useDashboardQuejas(realPeriod, true)
     const observer = new QueryObserver(h.client, h.options.at(-1))
     cleanups.push(observer.subscribe(() => {}))
     assert.ok(observer.getCurrentResult().data)
-    assert.equal(h.requests.length, 4)
+    assert.equal(h.requests.length, 5)
     h.api.useDashboardQuejas(dashboardPeriod('six'), false)
     const hidden = new QueryObserver(h.client, h.options.at(-1))
     cleanups.push(hidden.subscribe(() => {}))
     assert.equal(hidden.getCurrentResult().fetchStatus, 'idle')
-    assert.equal(h.requests.length, 4)
+    assert.equal(h.requests.length, 5)
     const six = h.api.dashboardQuejasOptions(dashboardPeriod('six'))
     assert.notDeepEqual(Array.from(six.queryKey), Array.from(prefetch[0].queryKey))
     await h.client.fetchQuery(six)
-    assert.equal(h.requests.length, 8)
+    assert.equal(h.requests.length, 10)
   } finally { cleanups.forEach(fn => fn()); h.client.clear() }
 })
 
@@ -197,7 +201,7 @@ test('cancelar el período aborta todas las lecturas iniciales', async () => {
   const controller = new AbortController()
   const pending = h.api.fetchDashboardQuejas(period, controller.signal)
   await new Promise(resolve => setTimeout(resolve, 20))
-  assert.equal(h.requests.length, 4)
+  assert.equal(h.requests.length, 5)
   controller.abort()
   await assert.rejects(pending)
   assert.ok(h.requests.every(x => x.signal.aborted))
@@ -360,4 +364,26 @@ test('el reporte separa exactamente dos hojas y reusa los mismos indicadores', (
   assert.ok(detail.props.children.every(child => child.props.data === metrics))
   assert.equal(stages.props.children.props.data, metrics)
   assert.equal(footer2.props.page, 2)
+})
+
+
+test('el promedio mide envío final confirmado, no aprobación ni encolado, por mes de envío', () => {
+  const p = dashboardPeriod('year', new Date('2026-12-10T12:00:00Z'))
+  const received = '2026-11-27T12:00:00Z'
+  const approved = '2026-11-30T12:00:00Z'
+  const sent = '2026-12-02T12:00:00Z'
+  const a = run('r','x','quejas.investigation',received,'2026-12-18T12:00:00Z',approved,'Resuelto')
+  const mail = {id:'m',queja_id:'x',tipo:'final',status:'sent',created_at:approved,sent_at:sent}
+  const events = [{id:1,case_id:'x',occurred_at:approved}]
+  const rows = [caseRow('x',received,'Finalizado')]
+  const data = summarizeDashboard(p,rows,events,[a],[mail,mail])
+  assert.equal(data.average,3)
+  assert.equal(data.durationTotal,1)
+  assert.equal(data.monthly[10].resolvedOnTime,1)
+  assert.equal(data.monthly[11].resolvedOnTime,0)
+  for (const status of ['pending','failed','uncertain']) assert.equal(summarizeDashboard(p,rows,events,[a],[{...mail,status}]).average,null)
+  assert.equal(summarizeDashboard(p,rows,events,[a],[{...mail,tipo:'recibido'}]).average,null)
+  assert.equal(summarizeDashboard(p,rows,events,[a],[{...mail,created_at:'2026-12-03T12:00:00Z'}]).average,null)
+  const rejected = run('ev','x','quejas.evaluation',received,'2026-12-02T12:00:00Z',approved,'No Procede')
+  assert.equal(summarizeDashboard(p,[caseRow('x',received,'No Procede')],[],[rejected],[mail]).average,3)
 })

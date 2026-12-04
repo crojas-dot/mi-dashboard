@@ -57,7 +57,7 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
   const sticky = 'sticky left-0 z-20 min-w-0 border-r border-qms-border'
   return <section data-case-close-gantt className="@container flex min-w-0 flex-1 flex-col px-3 py-4 sm:px-5 sm:py-5">
     <header className="flex flex-wrap items-center justify-between gap-2 pb-4">
-      <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold text-qms-dark"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-qms-muted" />Tiempos del expediente</h3>
+      <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold text-qms-dark"><CalendarDays aria-hidden="true" className="size-4 shrink-0 text-qms-muted" />Línea de tiempo del expediente</h3>
       <span className="text-sm tabular-nums text-qms-muted">{dateRange(data.actualStart, data.actualEnd)}</span>
     </header>
     {aprobacion && <p className="mb-3 text-xs text-qms-muted">Aprobación de Calidad: {caseDate(aprobacion)}</p>}
