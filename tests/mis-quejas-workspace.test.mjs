@@ -252,7 +252,7 @@ test('Guardar y Cancelar restauran altura normal; Editar no expande hasta solici
   assert.equal(panel.nodes().find(node => node.props['data-resolution-inline']).props['data-resolution-expanded'], undefined)
 })
 
-test('el breadcrumb abre Análisis de solo lectura y conserva el borrador al regresar', () => {
+test('el breadcrumb abre Análisis vigente y conserva el borrador al regresar', () => {
   const panel = fixture()
   panel.select('A', { justificacion_procede: 'Observación de Calidad registrada.' })
   const editorId = panel.editor().props.id
@@ -261,6 +261,7 @@ test('el breadcrumb abre Análisis de solo lectura y conserva el borrador al reg
   assert.equal(panel.activeStage(), 'analisis')
   assert.equal(panel.modal().props.expanded, true)
   assert.equal(panel.analysisModal(), undefined)
+  assert.ok(!panel.nodes().some(node => node.props['data-case-stage-readonly']))
   assert.ok(panel.nodes().some(node => node.props['data-mis-quejas-analysis']))
   assert.ok(panel.nodes().some(node => node.props['data-client-description']))
   assert.equal(panel.nodes().find(node => node.type === 'Badge' && node.props.children === 'Procede').props.variant, 'blue')
@@ -833,11 +834,16 @@ test('la revisión muestra solo la propuesta y el resultado del responsable', ()
   assert.equal(resultado(), 'Pendiente')
   panel.select('A', { estado: 'Resuelto', resolucion: 'Propuesta enviada' })
   assert.equal(resultado(), 'Aprobada')
+  const { usaGanttCierre } = loadModule('lib/utils/quejaCierreGantt.ts')
+  assert.equal(usaGanttCierre('Resuelto', true), true)
+  assert.equal(usaGanttCierre('Pendiente de Revisión GC', true), false)
+  assert.ok(Array.isArray(panel.nodes().find(node => node.type?.name === 'QuejaCierreResumen').props.runs))
   panel.select('A', { estado: 'Finalizado', resolucion: 'Propuesta enviada' })
   assert.equal(panel.activeStage(), 'revision')
   assert.equal(stages().has('finished'), false)
   assert.equal(panel.button('Publicar'), undefined)
   assert.equal(resultado(), 'Aprobada')
+  assert.equal(usaGanttCierre('Finalizado', true), true)
 })
 
 test('No Procede conserva Análisis y deja Resolución y Revisión indisponibles', () => {
