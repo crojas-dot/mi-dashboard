@@ -2,7 +2,7 @@ import { tipoVisible } from '@/lib/constants/quejas'
 
 export type PeriodChoice = 'year' | 'six' | 'previous'
 export interface DashboardPeriod { start: string; end: string; months: string[]; label: string; year: number }
-export interface DashboardCase { id: string; fecha: string; tipo?: string | null; categoria?: string | null; estado: string; area_afectada: string | null }
+export interface DashboardCase { id: string; fecha: string; tipo?: string | null; categoria?: string | null; estado: string; area_afectada: string | null; plazo_filtro?: 'por_vencer' | 'vencidos' | 'sin_plazo' | 'completados' | null }
 export interface DashboardRun { id: string; case_id: string; stage_id: string; started_at: string; expires_at: string | null; ended_at: string | null; end_event: string | null; provenance: string }
 export interface DashboardEvent { id: number; case_id: string; occurred_at: string }
 export interface CountMetric { good: number; total: number }
@@ -81,6 +81,7 @@ export function summarizeDashboard(period: DashboardPeriod, cases: DashboardCase
   return {
     received: cohort.length, distribution, monthly,
     active: distribution.slice(0, OPEN_STATES.length).reduce((sum, s) => sum + s.count, 0),
+    overdue: cohort.filter(q => q.plazo_filtro === 'vencidos' && ['Recibido', 'En Investigación', 'Pendiente de Revisión GC'].includes(q.estado)).length,
     procedure: { good: decisions.filter(proceeds).length, total: decisions.length },
     resolution: { good: resolutionGood, total: resolutionTotal }, observed,
     average: durationTotal ? sumDays / durationTotal : null, durationTotal,
