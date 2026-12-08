@@ -179,9 +179,15 @@ importado antes de modificar archivos similares de una etapa anterior.
   los días dentro de cada semana. Scroll horizontal localizado solo cuando
   falta ancho; Etapas fija a la izquierda, sin scroll-smooth. Cada barra
   de altura uniforme ocupa todas las celdas civiles entre inicio y fin,
-  inclusive; la marca punteada del vencimiento real queda en su propia fila.
-  Tres líneas: nombre, duración/estado (Mismo día, A tiempo, Vencida),
-  plazo nominal. Sin notas técnicas ni fechas duplicadas. Históricos sin
+  inclusive; la marca punteada del vencimiento real se centra en la celda
+  de su fecha civil (no en la separación entre días). Cada fila usa el
+  calendario de su corrida: sombrea en azul suave solo los días hábiles
+  posteriores al inicio y hasta el vencimiento persistido, incluso si se
+  completó antes. La barra real es verde a tiempo o roja vencida y se
+  extiende hasta el día de finalización real. El horizonte nunca se comprime
+  a la duración ejecutada y no agrega relleno después del último límite,
+  cierre o fin nominal necesario. Mostrar nombre, duración/estado, plazo
+  nominal y fecha de vencimiento junto a la etapa. Históricos sin
   registro quedan neutros. Cabecera «Línea de tiempo del expediente» con rango legible, leyenda y pie
   de archivos reales + «Ver resumen →».
   En las vistas ampliadas con Gantt, el workspace utiliza una superficie de resumen

@@ -84,23 +84,27 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
             : error ? 'Plazo no disponible' : loading ? 'Consultando plazo…' : 'Sin registro de plazo'
           const tone = row.status === 'ontime' ? 'text-qms-success' : row.status === 'late' ? 'text-qms-danger' : 'text-qms-muted'
           return <button type="button" key={row.id} data-gantt-stage={row.id} onClick={() => onOpen(index)}
-            aria-label={row.label + ': ' + status + '. Ver resumen'}
+            aria-label={row.label + ': ' + status + (known ? '. Vencimiento: ' + shortDate(row.due) : '') + '. Ver resumen'}
             className="group grid min-h-28 w-full min-w-0 flex-1 cursor-pointer border-t border-qms-border text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-qms-primary"
             style={{ gridTemplateColumns }}>
             <span className={sticky + ' flex flex-col justify-center gap-1.5 bg-white px-3 py-4 group-hover:bg-qms-hover-bg'} style={{ gridColumn: 1, gridRow: 1 }}>
               <span className="text-base font-semibold leading-tight text-qms-dark">{row.label}</span>
               <span className="text-xs font-medium leading-tight text-qms-dark">{known && <>{formatoDuracionGantt(row.elapsed)} · </>}<span className={tone}>{status}</span></span>
               <span className="text-xs leading-tight text-qms-muted">{row.nominal === null ? 'Plazo no registrado' : 'Plazo: ' + row.nominal + (row.nominal === 1 ? ' día hábil' : ' días hábiles')}</span>
+              {known && <span className="text-xs leading-tight tabular-nums text-qms-muted">Vencimiento: <span className="font-medium text-qms-dark">{row.due === null ? '—' : dayMonth(row.due)}</span></span>}
             </span>
-            {hasAxis && data.nonWorkingDays.map((nonWorking, day) => <span aria-hidden="true" key={day} data-gantt-cell data-gantt-nonworking={nonWorking === true || undefined}
+            {hasAxis && row.nonWorkingDays.map((nonWorking, day) => <span aria-hidden="true" key={day} data-gantt-cell data-gantt-nonworking={nonWorking === true || undefined}
+              data-gantt-deadline-day={row.deadlineDays[day] || undefined}
               style={{ gridColumn: span(day), gridRow: 1 }}
-              className={(boundaries.has(day) ? 'border-r border-qms-border ' : '') + (nonWorking === true ? 'bg-[#F8FAFC]' : 'bg-white')} />)}
+              className={(boundaries.has(day) ? 'border-r border-qms-border ' : '') + (nonWorking === true ? 'bg-[#F8FAFC]' : 'bg-white')}>
+              {row.deadlineDays[day] && <span className="block h-full bg-[#E7EDF5]/65" />}
+            </span>)}
             {known && row.startDayIndex !== null && row.endDayIndex !== null && <span data-gantt-bar
               title={'Inicio: ' + shortDate(row.start) + ' · Fin: ' + shortDate(row.end)}
               className={'z-10 h-6 self-center rounded ' + (row.status === 'ontime' ? 'bg-[#198754]' : 'bg-[#DE4041]')}
               style={{ gridColumn: span(row.startDayIndex, row.endDayIndex - row.startDayIndex + 1), gridRow: 1 }} />}
             {known && row.limitDayIndex !== null && <span data-gantt-limit title={'Límite del plazo: ' + shortDate(row.due)}
-              className="z-10 my-2 justify-self-end border-r border-dashed border-qms-dark/70"
+              className="z-10 my-2 w-0 justify-self-center border-r-2 border-dashed border-qms-dark/70"
               style={{ gridColumn: span(row.limitDayIndex), gridRow: 1 }} />}
             {!known && <span className="z-10 self-center px-2 text-center text-xs text-qms-muted" style={{ gridColumn: '2 / -1', gridRow: 1 }}>Sin datos evaluables</span>}
           </button>
@@ -110,7 +114,8 @@ export default function QuejaCierreGantt({ queja, runs, loading, error, aprobaci
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-qms-muted">
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#198754]" />A tiempo</span>
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#DE4041]" />Vencida</span>
-      <span className="flex items-center gap-1.5"><span className="h-3 border-r border-dashed border-qms-dark/70" />Límite del plazo</span>
+      <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#E7EDF5]" />Días hábiles del plazo</span>
+      <span className="flex items-center gap-1.5"><span className="h-3 border-r-2 border-dashed border-qms-dark/70" />Vencimiento</span>
     </div>
     <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-qms-border pt-3">
       <span className="flex min-w-0 items-center gap-1.5 text-xs text-qms-muted"><FileText aria-hidden="true" className="size-4 shrink-0" />{adjuntosLoading ? 'Consultando archivos…' : adjuntosError ? 'Archivos no disponibles' : archivos ? archivos + (archivos === 1 ? ' archivo' : ' archivos') : 'Sin archivos'}</span>

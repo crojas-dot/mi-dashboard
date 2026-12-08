@@ -77,6 +77,10 @@ test('caso rápido: 18 días hábiles desde el día posterior, días naturales y
     assert.equal(row.status, 'ontime')
   }
   assert.notEqual(data.rows[0].limitDayIndex, data.rows[1].limitDayIndex)
+  assert.deepEqual(Array.from(data.rows[0].deadlineDays).flatMap((x,i) => x ? [i] : []), [1,2,5])
+  assert.equal(data.rows[1].deadlineDays.filter(Boolean).length, 15)
+  assert.equal(data.rows[0].limitDayIndex, 5) // 30 nov, tercer hábil posterior a recepción
+  assert.equal(data.rows[1].limitDayIndex, 21) // 16 dic
   const axis = columnasGantt(data.axisStart, data.axisEnd)
   assert.equal(axis.weekly, false)
   assert.equal(axis.columns.length, 27)
@@ -118,4 +122,20 @@ test('duraciones en lenguaje natural sin símbolos técnicos', () => {
   assert.equal(formatoDuracionGantt(.5), 'Mismo día')
   assert.equal(formatoDuracionGantt(2), '2 días hábiles')
   assert.equal(columnasGantt(null, null).columns.length, 0)
+})
+
+test('ambas etapas atrasadas: conserva límites, días hábiles por fila y extensión real', () => {
+  const received = '2026-11-25T14:00:00Z'
+  const a = run('a', 'evaluation', received, '2026-12-02T14:00:00Z', '2026-12-01T05:59:59.999Z', 'En Investigación')
+  const b = run('b', 'investigation', a.ended_at, '2027-01-04T14:00:00Z', '2026-12-24T05:59:59.999Z', 'Resuelto')
+  b.snapshot.calendar.holidays = [{ date: '2026-12-01', description: 'Feriado' }]
+  const data = calcularGanttCierre({ estado: 'Finalizado', fecha: received, fecha_cierre: b.ended_at }, [a,b])
+  assert.deepEqual(Array.from(data.rows, r => r.status), ['late','late'])
+  assert.ok(data.rows.every(r => r.endDayIndex > r.limitDayIndex))
+  assert.equal(data.rows[0].deadlineDays.filter(Boolean).length, 3)
+  assert.equal(data.rows[1].deadlineDays.filter(Boolean).length, 15)
+  assert.equal(data.rows[0].nonWorkingDays[6], false)
+  assert.equal(data.rows[1].nonWorkingDays[6], true)
+  assert.equal(data.rows[1].endDayIndex, data.dayCount - 1)
+  assert.equal(data.axisEnd, Date.parse('2027-01-05T00:00:00-06:00'))
 })

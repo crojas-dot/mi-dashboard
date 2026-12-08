@@ -50,7 +50,7 @@ export function calcularGanttCierre(
     const valid = run?.provenance === 'configured' && validEvent && Number.isFinite(start)
       && Number.isFinite(end) && Number.isFinite(due) && end >= start && due >= start
     const elapsed = valid ? diasHabilesTranscurridos(start, end, run.snapshot) : null
-    return { ...stage, nominal, elapsed, status: !valid ? 'unknown' as const : end <= due ? 'ontime' as const : 'late' as const,
+    return { ...stage, nominal, elapsed, calendar: valid ? calendarFrom(run.snapshot) : null, status: !valid ? 'unknown' as const : end <= due ? 'ontime' as const : 'late' as const,
       start: valid ? start : null, end: valid ? end : null, due: valid ? due : null }
   })
   const starts = selected.flatMap(r => r.start === null ? [] : [r.start])
@@ -83,9 +83,17 @@ export function calcularGanttCierre(
     const calendar = selected.length === 1 || evaluationEnd === null || day <= evaluationEnd ? firstCalendar : secondCalendar
     return calendar ? !isWorkingDay(day, calendar) : null
   })
-  return { actualStart, actualEnd, axisStart: hasAxis ? origin : null, axisEnd: hasAxis ? endAxis : null, dayCount, nonWorkingDays, rows: selected.map(r => ({
-    ...r, startDayIndex: dayIndex(r.start), endDayIndex: dayIndex(r.end), limitDayIndex: dayIndex(r.due),
-  })) }
+  return { actualStart, actualEnd, axisStart: hasAxis ? origin : null, axisEnd: hasAxis ? endAxis : null, dayCount, nonWorkingDays, rows: selected.map(({ calendar, ...r }) => {
+    const startDayIndex = dayIndex(r.start), endDayIndex = dayIndex(r.end), limitDayIndex = dayIndex(r.due)
+    // Cada fila conserva su calendario capturado; el plazo comienza al día
+    // siguiente y el vencimiento persistido nunca se desplaza para el gráfico.
+    const nonWorkingDays = Array.from({ length: dayCount }, (_, i) =>
+      calendar ? !isWorkingDay(origin + i * DAY, calendar) : null)
+    const deadlineDays = nonWorkingDays.map((nonWorking, i) =>
+      r.nominal !== null && startDayIndex !== null && limitDayIndex !== null
+      && i > startDayIndex && i <= limitDayIndex && nonWorking === false)
+    return { ...r, startDayIndex, endDayIndex, limitDayIndex, nonWorkingDays, deadlineDays }
+  }) }
 }
 
 /** Cada celda diaria conserva su índice. En rangos largos, solo la cabecera

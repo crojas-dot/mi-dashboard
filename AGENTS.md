@@ -118,6 +118,10 @@ Leer solo esta guía, el AGENTS.md de la capa afectada y la referencia del tema.
   de Felicitación está pendiente de cambio coordinado de backend y transporte.
 - Folios y plazos se asignan en DB, con calendario QMS persistido; no regenerar
   folios históricos ni reiniciar plazos por consultar, devolver o reasignar.
+  La línea de tiempo de cierre conserva el horizonte visual nominal (3 + 15
+  días hábiles, o 3 para No Procede) y los días naturales intermedios incluso
+  si termina el mismo día; no confundirlo con vencimientos persistidos ni
+  ocultar atrasos. Ver el contrato visual del módulo.
 - Formulario público con capacidad privada, validación y reintentos idempotentes;
   no revelar PII/notas internas. Seguimiento no demuestra identidad del portador.
 - No atribuir funciones completas a módulos parciales o utilidades sin consumidor.
